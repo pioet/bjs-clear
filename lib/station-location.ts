@@ -11,11 +11,9 @@ export function getStationMapUrl(stationName: string): string | undefined {
       Math.abs(lng) > 180 || Math.abs(lat) > 90) return undefined;
 
   const query = new URLSearchParams({
-    position: `${lng},${lat}`,
-    name: `${stationName}地铁站`,
-    coordinate: "gaode",
-    callnative: "0",
-    src: "bjs-clear",
+    lng: String(lng),
+    lat: String(lat),
+    zoom: "18",
   });
-  return `https://uri.amap.com/marker?${query}`;
+  return `https://www.amap.com/ssr/embed/place?${query}`;
 }

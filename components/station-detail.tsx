@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import { DirectionSwitch } from "@/components/direction-switch";
-import { getStationMapUrl } from "@/lib/station-location";
+import { StationMapDrawer } from "@/components/station-map-drawer";
 import { StationList } from "@/components/station-list";
 import {
   Drawer, DrawerClose, DrawerContent, DrawerTitle, DrawerTrigger,
 } from "@/components/ui/drawer";
-import { ChevronDown, ChevronLeft, ChevronRight, Map, Star, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Star, X } from "lucide-react";
 import { metroLines, type MetroLine } from "@/lib/metro-data";
 import { getDirectionInfo, type DirectionInfo } from "@/lib/station-details";
 import { getLineColor } from "@/lib/colors";
@@ -39,7 +39,6 @@ export function StationDetail({
   onTransferLine,
 }: StationDetailProps) {
   const station = line.stations[stationIndex];
-  const mapUrl = getStationMapUrl(station.name);
   const direction = line.directions[reversed ? 1 : 0];
   const info = getDirectionInfo(line, station.name, direction);
   const step = reversed ? -1 : 1;
@@ -64,17 +63,7 @@ export function StationDetail({
             stationIndex={stationIndex}
             onNavigate={onNavigate}
           />
-          <a
-            href={mapUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-disabled={!mapUrl}
-            aria-label={mapUrl ? "在高德地图中查看本站（新窗口）" : "暂无站点坐标"}
-            title={mapUrl ? "在高德地图中查看本站" : "暂无站点坐标"}
-            className="grid w-11 shrink-0 place-items-center rounded-xl border bg-card hover:bg-foreground/5 active:bg-foreground/10 aria-disabled:opacity-40"
-          >
-            <Map className="size-5" />
-          </a>
+          <StationMapDrawer stationName={station.name} />
           <button
             onClick={onToggleFavorite}
             aria-label={`${isFavorite ? "取消收藏" : "收藏本站"} · ${direction.name}方向`}
