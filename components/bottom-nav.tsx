@@ -1,6 +1,6 @@
 "use client";
 
-import { Home, Star, Info } from "lucide-react";
+import { TrainFront, Star, Info } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface BottomNavProps {
@@ -10,7 +10,7 @@ interface BottomNavProps {
 
 export function BottomNav({ activeTab, onTabChange }: BottomNavProps) {
   const tabs = [
-    { id: "home" as const, label: "首页", icon: Home },
+    { id: "home" as const, label: "首页", icon: TrainFront },
     { id: "favorites" as const, label: "收藏", icon: Star },
     { id: "about" as const, label: "关于", icon: Info },
   ];
