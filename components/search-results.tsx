@@ -45,12 +45,12 @@ export function SearchResults({ query, recent, onSelectStation }: SearchResultsP
                 key={line.id}
                 aria-label={`${name} ${line.name}`}
                 onClick={() => onSelectStation(line.id, name)}
-                className="flex min-h-12 w-full items-center gap-2 px-3 text-left hover:bg-foreground/5"
+                className="row-action w-full gap-2"
               >
-                {lines.length === 1 && <span className="mr-auto font-medium">{name}</span>}
-                <span className="h-4 w-1 rounded-full" style={{ backgroundColor: line.color }} />
+                {lines.length === 1 && <span className="font-medium">{name}</span>}
+                <span className="ml-auto h-4 w-1 rounded-full" style={{ backgroundColor: line.color }} />
                 <span className="text-sm">{line.name}</span>
-                <ChevronRight className="ml-auto size-4 text-muted-foreground" />
+                <ChevronRight className="size-4 text-muted-foreground" />
               </button>
             ))}
           </section>

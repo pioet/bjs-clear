@@ -5,7 +5,7 @@ import { StationList } from "@/components/station-list";
 import {
   Drawer, DrawerClose, DrawerContent, DrawerTitle, DrawerTrigger,
 } from "@/components/ui/drawer";
-import { ChevronDown, ChevronLeft, ChevronRight, Star, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Star, X } from "lucide-react";
 import { metroLines, type MetroLine } from "@/lib/metro-data";
 import { getStationDetail, type DirectionInfo } from "@/lib/station-details";
 import { getLineColor } from "@/lib/colors";
@@ -15,7 +15,6 @@ interface StationDetailProps {
   stationIndex: number;
   isFavorite: boolean;
   onToggleFavorite: () => void;
-  onBack: () => void;
   onNavigate: (stationIndex: number) => void;
   onTransferLine: (lineId: string, stationIndex: number) => void;
 }
@@ -25,7 +24,6 @@ export function StationDetail({
   stationIndex,
   isFavorite,
   onToggleFavorite,
-  onBack,
   onNavigate,
   onTransferLine,
 }: StationDetailProps) {
@@ -42,19 +40,19 @@ export function StationDetail({
   return (
     <div className="flex-1 flex flex-col overflow-hidden bg-background">
       {/* 站点标题 */}
-      <div className="px-4 py-1 border-b border-border">
+      <div className="px-4 py-2 border-b border-border">
         <div className="flex items-center justify-center gap-2">
           <StationPicker line={line} stationIndex={stationIndex} onNavigate={onNavigate} />
           <button
             onClick={onToggleFavorite}
             aria-label={isFavorite ? "取消收藏" : "收藏本站"}
             aria-pressed={isFavorite}
-            className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-muted active:bg-muted/70 transition-colors"
+            className="icon-action"
           >
             <Star
-              className={`h-5 w-5 ${
+              className={`h-5 w-5 motion-safe:transition-transform ${
                 isFavorite
-                  ? "fill-yellow-400 text-yellow-400"
+                  ? "scale-110 fill-yellow-400 text-yellow-500"
                   : "text-muted-foreground"
               }`}
             />
@@ -62,11 +60,12 @@ export function StationDetail({
         </div>
 
         {/* 上下站导航 */}
-        <div className="flex items-center justify-between gap-3 text-sm">
+        <div className="mt-2 grid grid-cols-2 gap-3 text-sm">
           {prevStation ? (
             <button
               onClick={() => onNavigate(stationIndex - 1)}
-              className="flex min-h-11 items-center gap-1 text-primary hover:underline active:opacity-70"
+              aria-label={`上一站 ${prevStation.name}`}
+              className="secondary-action"
             >
               <ChevronLeft className="h-4 w-4" />
               <span>{prevStation.name}</span>
@@ -77,7 +76,8 @@ export function StationDetail({
           {nextStation ? (
             <button
               onClick={() => onNavigate(stationIndex + 1)}
-              className="flex min-h-11 items-center gap-1 text-primary hover:underline active:opacity-70"
+              aria-label={`下一站 ${nextStation.name}`}
+              className="secondary-action"
             >
               <span>{nextStation.name}</span>
               <ChevronRight className="h-4 w-4" />
@@ -129,7 +129,7 @@ function StationPicker({
       autoFocus={false}
     >
       <h2 className="min-w-0">
-        <DrawerTrigger className="flex min-h-11 items-center gap-2 rounded-lg px-2 hover:bg-muted active:bg-muted">
+        <DrawerTrigger className="secondary-action group max-w-full gap-2 rounded-full bg-foreground/5 px-3 text-foreground">
           <span
             className="shrink-0 rounded px-2 py-0.5 text-xs font-medium text-white"
             style={{ backgroundColor: line.color }}
@@ -137,7 +137,7 @@ function StationPicker({
             {line.name}
           </span>
           <span className="text-xl font-bold">{line.stations[stationIndex].name}</span>
-          <ChevronDown className="size-5 shrink-0 text-muted-foreground" />
+          <ChevronDown className="size-5 shrink-0 text-muted-foreground motion-safe:transition-transform group-data-[state=open]:rotate-180" />
           <span className="sr-only">切换站点</span>
         </DrawerTrigger>
       </h2>
@@ -150,7 +150,7 @@ function StationPicker({
             <span className="h-4 w-1 rounded" style={{ backgroundColor: line.color }} />
             {line.name} · 全部站点
           </DrawerTitle>
-          <DrawerClose aria-label="关闭" className="grid size-11 place-items-center">
+          <DrawerClose aria-label="关闭" className="icon-action">
             <X className="size-5" />
           </DrawerClose>
         </div>
@@ -161,7 +161,7 @@ function StationPicker({
           placeholder="搜索本线站点"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          className="mx-4 mb-2 rounded-lg bg-muted px-3 py-2 text-base"
+          className="mx-4 mb-2 min-h-11 rounded-xl bg-foreground/5 px-3 text-base focus-visible:outline-primary"
         />
         <StationList
           line={line}
@@ -204,18 +204,20 @@ function DirectionCard({
   stationName: string;
   onTransferLine: (lineId: string, stationIndex: number) => void;
 }) {
+  const opensLeft = direction.doorSide === "左门下车";
   return (
     <div className="rounded-xl overflow-hidden border border-border bg-background">
       {/* 方向标题 */}
       <div className="px-4 py-3 border-b border-border">
-        <div className="flex items-center gap-2">
-          <div
-            className="w-1 h-4 rounded-full"
-            style={{ backgroundColor: lineColor }}
-          />
-          <span className="font-medium">{direction.terminal}方向</span>
-          <span className="text-foreground text-sm">
-            ({direction.doorSide})
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="flex items-center gap-2 font-semibold">
+            <span className="h-4 w-1 rounded-full" style={{ backgroundColor: lineColor }} />
+            {direction.terminal}方向
+          </h3>
+          <span className="ml-auto inline-flex items-center gap-1 rounded-lg bg-foreground/5 px-2 py-1 text-sm">
+            {opensLeft && <ArrowLeft className="size-4" />}
+            {opensLeft ? "左侧开门" : "右侧开门"}
+            {!opensLeft && <ArrowRight className="size-4" />}
           </span>
         </div>
       </div>
@@ -232,19 +234,19 @@ function DirectionCard({
             </div>
 
             {/* 设施标签 */}
-            <div className="flex flex-wrap gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
               {carriage.facilities.map((facility, fIdx) => {
                 const isExit = facility.includes("出口");
                 const lineColor = getLineColor(facility);
                 const isLine = lineColor !== "#666666";
                 const transferTarget = resolveTransferTarget(facility, stationName);
 
-                const tagClassName = `px-3 py-1.5 text-sm rounded-md whitespace-nowrap ${
+                const tagClassName = `px-3 py-1.5 text-sm rounded-md break-words ${
                   isLine
                     ? "text-white font-medium"
                     : isExit
-                    ? "bg-background text-foreground font-semibold border-2 border-foreground"
-                    : "bg-muted text-foreground border-2 border-border"
+                    ? "bg-foreground/5 text-foreground font-semibold"
+                    : "bg-foreground/5 text-foreground"
                 }`;
 
                 // 换乘线路标签：点击跳转到对应线路的该站点详情
@@ -258,10 +260,11 @@ function DirectionCard({
                           transferTarget.stationIndex
                         )
                       }
-                      className={`${tagClassName} cursor-pointer active:opacity-70`}
-                      style={{ backgroundColor: lineColor }}
+                      className="secondary-action text-sm text-foreground"
                     >
+                      <span className="h-4 w-1 shrink-0 rounded-full" style={{ backgroundColor: lineColor }} />
                       {facility}
+                      <ChevronRight className="size-4" />
                     </button>
                   );
                 }

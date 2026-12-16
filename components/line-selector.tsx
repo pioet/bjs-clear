@@ -29,8 +29,8 @@ export function LineSelector({
           aria-current={selectedLineId === line.id}
           onClick={() => onSelectLine(line.id)}
           className={cn(
-            "flex min-h-13 w-full items-center gap-1.5 px-2 py-3 text-left text-sm transition-colors",
-            selectedLineId === line.id ? "font-bold" : "hover:bg-foreground/5"
+            "row-action min-h-13 w-full items-center gap-1.5 px-2 py-3 text-sm",
+            selectedLineId === line.id && "font-bold"
           )}
           style={{
             backgroundColor: selectedLineId === line.id

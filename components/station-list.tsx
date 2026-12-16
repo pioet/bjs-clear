@@ -65,8 +65,8 @@ export function StationList({
               aria-current={isCurrent}
               key={station.name}
               className={cn(
-                "flex w-full items-center py-2 px-4 text-left cursor-pointer active:bg-muted/50 transition-colors min-h-[44px]",
-                isCurrent ? "bg-primary/12 font-semibold" : "hover:bg-muted/30"
+                "row-action w-full min-h-11 gap-0 py-2 px-4",
+                isCurrent && "bg-primary/12 font-semibold"
               )}
               onClick={() => onStationClick(index)}
             >

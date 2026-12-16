@@ -121,14 +121,14 @@ export default function MetroApp() {
   const isSearching = searchActive && activeTab === "home";
 
   return (
-    <div className="flex flex-col h-screen bg-background max-w-md mx-auto border-x border-border">
+    <div className="flex flex-col h-dvh bg-background max-w-md mx-auto border-x border-border">
       {/* 顶部标题栏 */}
       <header className="flex items-center px-4 py-4 bg-primary text-primary-foreground relative">
         {selectedStation && (
           <button
             aria-label="返回站点列表"
             onClick={handleBackFromDetail}
-            className="absolute left-2 p-2 hover:bg-white/10 rounded-full transition-colors"
+            className="icon-action absolute left-2"
           >
             <ChevronLeft className="h-6 w-6" />
           </button>
@@ -194,7 +194,6 @@ export default function MetroApp() {
                 toggleFavorite(selectedStation.lineId, stationName);
               }
             }}
-            onBack={handleBackFromDetail}
             onNavigate={(index) =>
               setSelectedStation({ ...selectedStation, stationIndex: index })
             }

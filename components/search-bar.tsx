@@ -37,7 +37,7 @@ export function SearchBar({ value, onChange, active, onActiveChange }: SearchBar
         {value && (
           <button
             aria-label="清空搜索"
-            className="absolute right-0 top-0 grid size-11 place-items-center rounded-full"
+            className="icon-action absolute right-0 top-0"
             onClick={() => {
               onChange("");
               input.current?.focus();
@@ -47,7 +47,7 @@ export function SearchBar({ value, onChange, active, onActiveChange }: SearchBar
           </button>
         )}
       </div>
-      {active && <button className="min-h-11 min-w-11 text-primary" onClick={cancel}>取消</button>}
+      {active && <button className="secondary-action min-w-11 text-sm" onClick={cancel}>取消</button>}
     </div>
   );
 }

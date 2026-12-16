@@ -20,7 +20,7 @@ export function FavoritesView({
         <Star className="h-16 w-16 mb-4 opacity-30" />
         <p className="text-lg font-medium">暂无收藏</p>
         <p className="text-sm mt-2 text-center">
-          点击站点名称即可添加到收藏
+          在站点详情页点击星标即可收藏
         </p>
       </div>
     );
@@ -37,31 +37,29 @@ export function FavoritesView({
           return (
             <div
               key={`${favorite.lineId}-${favorite.stationName}`}
-              className="flex items-center justify-between p-4 bg-muted/30 rounded-lg cursor-pointer hover:bg-muted/50 active:bg-muted/70 transition-colors min-h-[44px]"
+              className="flex items-center gap-1 overflow-hidden rounded-xl border bg-card pr-1"
             >
-              <div
-                className="flex items-center gap-3 flex-1"
+              <button
+                className="row-action flex-1 py-2"
                 onClick={() =>
                   onStationClick(favorite.lineId, favorite.stationName)
                 }
               >
                 <Star className="h-5 w-5 text-yellow-500 fill-yellow-500" />
-                <div>
-                  <p className="font-medium">{favorite.stationName}</p>
+                <span>
+                  <span className="block font-medium">{favorite.stationName}</span>
                   <span
                     className="text-xs px-1.5 py-0.5 rounded text-white"
                     style={{ backgroundColor: line.color }}
                   >
                     {line.name}
                   </span>
-                </div>
-              </div>
+                </span>
+              </button>
               <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onRemoveFavorite(favorite.lineId, favorite.stationName);
-                }}
-                className="p-2 hover:bg-destructive/10 active:bg-destructive/20 rounded-full transition-colors"
+                aria-label={`移除收藏 ${line.name} ${favorite.stationName}`}
+                onClick={() => onRemoveFavorite(favorite.lineId, favorite.stationName)}
+                className="icon-action text-destructive"
               >
                 <Trash2 className="h-5 w-5 text-destructive" />
               </button>

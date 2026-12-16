@@ -16,7 +16,7 @@ export function BottomNav({ activeTab, onTabChange }: BottomNavProps) {
   ];
 
   return (
-    <nav className="flex items-center justify-around border-t border-border bg-background py-2 px-4">
+    <nav className="flex items-center justify-around border-t border-border bg-background pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
       {tabs.map((tab) => {
         const Icon = tab.icon;
         const isActive = activeTab === tab.id;
@@ -24,17 +24,19 @@ export function BottomNav({ activeTab, onTabChange }: BottomNavProps) {
         return (
           <button
             key={tab.id}
+            aria-current={isActive ? "page" : undefined}
             onClick={() => onTabChange(tab.id)}
             className={cn(
-              "flex flex-col items-center gap-1 px-6 py-1 transition-colors",
-              "active:bg-muted/50",
+              "group flex flex-1 flex-col items-center gap-1 rounded-xl",
               isActive ? "text-primary" : "text-muted-foreground"
             )}
           >
-            <Icon
-              className={cn("h-6 w-6", isActive && "fill-primary/20")}
-              strokeWidth={isActive ? 2.5 : 2}
-            />
+            <span className={cn(
+              "grid h-8 w-16 place-items-center rounded-full transition-colors group-active:bg-primary/20",
+              isActive ? "bg-primary/12" : "group-hover:bg-foreground/5"
+            )}>
+              <Icon className="size-6" strokeWidth={isActive ? 2.5 : 2} />
+            </span>
             <span className="text-xs font-medium">{tab.label}</span>
           </button>
         );
