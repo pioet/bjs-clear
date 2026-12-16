@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { DirectionSwitch } from "@/components/direction-switch";
+import { StationMapDrawer } from "@/components/station-map-drawer";
 import { StationList } from "@/components/station-list";
 import {
   Drawer, DrawerClose, DrawerContent, DrawerTitle, DrawerTrigger,
@@ -62,6 +63,7 @@ export function StationDetail({
             stationIndex={stationIndex}
             onNavigate={onNavigate}
           />
+          <StationMapDrawer stationName={station.name} />
           <button
             onClick={onToggleFavorite}
             aria-label={`${isFavorite ? "取消收藏" : "收藏本站"} · ${direction.name}方向`}
@@ -158,16 +160,18 @@ function StationPicker({
     >
       <h2 className="min-w-0 flex-1">
         <DrawerTrigger className="group flex min-h-12 w-full items-center gap-1.5 rounded-xl border bg-card px-2 py-2 text-left hover:bg-foreground/5 active:bg-foreground/10">
-          <span
-            className="shrink-0 rounded-md px-1.5 py-1 text-xs font-semibold"
-            style={{
-              backgroundColor: `color-mix(in srgb, ${line.color} 16%, var(--card))`,
-              color: `color-mix(in srgb, ${line.color} 48%, var(--foreground))`,
-            }}
-          >
-            {line.name}
+          <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
+            <span
+              className="shrink-0 rounded-md px-1.5 py-0.5 text-xs font-semibold"
+              style={{
+                backgroundColor: `color-mix(in srgb, ${line.color} 16%, var(--card))`,
+                color: `color-mix(in srgb, ${line.color} 48%, var(--foreground))`,
+              }}
+            >
+              {line.name}
+            </span>
+            <span className="text-base font-semibold leading-tight">{line.stations[stationIndex].name}</span>
           </span>
-          <span className="text-base min-[360px]:text-lg font-semibold leading-snug">{line.stations[stationIndex].name}</span>
           <ChevronDown className="ml-auto size-4 shrink-0 text-muted-foreground motion-safe:transition-transform group-data-[state=open]:rotate-180" />
           <span className="sr-only">切换站点</span>
         </DrawerTrigger>

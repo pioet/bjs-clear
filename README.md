@@ -32,6 +32,7 @@
 ```sh
 data/
 ├── color.json        # 线路颜色配置
+├── location.json     # 站点地图中心坐标
 ├── line.json         # 线路站点列表
 ├── transfer.json     # 换乘站信息
 └── detail/           # 站点详细设施信息
