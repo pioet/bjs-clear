@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
-import { metroLines, type FavoriteStation } from "@/lib/metro-data";
+import { metroLines, type FavoriteStation, type StationRef } from "@/lib/metro-data";
 import { LineSelector } from "@/components/line-selector";
+import { DirectionSwitch } from "@/components/direction-switch";
 import { StationList } from "@/components/station-list";
 import { SearchBar } from "@/components/search-bar";
 import { BottomNav } from "@/components/bottom-nav";
@@ -14,14 +15,24 @@ import { Train, ChevronLeft } from "lucide-react";
 
 export default function MetroApp() {
   const [selectedLineId, setSelectedLineId] = useState("1");
+  const [reversedLines, setReversedLines] = useState<Record<string, boolean>>({});
+  const reversed = reversedLines[selectedLineId] ?? false;
+  function toggleDirection() {
+    setReversedLines(previous => ({
+      ...previous,
+      [selectedLineId]: !previous[selectedLineId],
+    }));
+  }
+
   const [lastStationIndex, setLastStationIndex] = useState<number>();
   const [searchActive, setSearchActive] = useState(false);
-  const [recent, setRecent] = useState<FavoriteStation[]>([]);
+  const [recent, setRecent] = useState<StationRef[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState<"home" | "favorites" | "about">(
     "home"
   );
-  const [favorites, setFavorites] = useState<FavoriteStation[]>([]);
+  const [savedFavorites, setFavorites] = useState<FavoriteStation[] | null>(null);
+  const favorites = savedFavorites ?? [];
   const [selectedStation, setSelectedStation] = useState<{
     lineId: string;
     stationIndex: number;
@@ -29,7 +40,7 @@ export default function MetroApp() {
 
   useEffect(() => {
     try {
-      const saved: FavoriteStation[] = JSON.parse(localStorage.getItem("metro-recent") ?? "[]");
+      const saved: StationRef[] = JSON.parse(localStorage.getItem("metro-recent") ?? "[]");
       setRecent(saved.filter(item => metroLines.some(line =>
         line.id === item.lineId && line.stations.some(station => station.name === item.stationName)
       )).slice(0, 8));
@@ -58,43 +69,76 @@ export default function MetroApp() {
     }
   }, [recent]);
 
-  // 从 localStorage 加载收藏
   useEffect(() => {
-    const saved = localStorage.getItem("metro-favorites");
-    if (saved) {
-      setFavorites(JSON.parse(saved));
+    try {
+      const saved = JSON.parse(localStorage.getItem("metro-favorites") ?? "[]");
+      if (!Array.isArray(saved)) return;
+      const restored: FavoriteStation[] = [];
+      for (const item of saved) {
+        const line = metroLines.find(line => line.id === item?.lineId);
+        if (!line || !line.stations.some(station => station.name === item.stationName)) continue;
+        // 旧版收藏未记录方向，沿用该线路首页的默认站序。
+        const side = item.side === "up" || item.side === "down"
+          ? item.side
+          : line.directions[0].side;
+        restored.push({ lineId: line.id, stationName: item.stationName, side });
+      }
+      setFavorites(restored);
+    } catch {
+      // 无法读取时保留原存储，仍允许在当前会话收藏。
     }
   }, []);
 
-  // 保存收藏到 localStorage
   useEffect(() => {
-    localStorage.setItem("metro-favorites", JSON.stringify(favorites));
-  }, [favorites]);
+    if (savedFavorites === null) return;
+    try {
+      localStorage.setItem("metro-favorites", JSON.stringify(savedFavorites));
+    } catch {
+      // 本地存储不可用时，只在本次会话中保留收藏。
+    }
+  }, [savedFavorites]);
 
   const selectedLine = useMemo(
     () => metroLines.find((line) => line.id === selectedLineId) || metroLines[0],
     [selectedLineId]
   );
 
-  const toggleFavorite = (lineId: string, stationName: string) => {
-    setFavorites((prev) => {
-      const exists = prev.some(
-        (f) => f.lineId === lineId && f.stationName === stationName
-      );
-      if (exists) {
-        return prev.filter(
-          (f) => !(f.lineId === lineId && f.stationName === stationName)
-        );
-      }
-      return [...prev, { lineId, stationName }];
-    });
-  };
+  const side = selectedLine.directions[reversed ? 1 : 0].side;
+  const directionFavorites = favorites.filter(
+    item => item.lineId === selectedLine.id && item.side === side
+  );
+  const currentStation = selectedStation && selectedLine.stations[selectedStation.stationIndex];
+  const currentFavorite = directionFavorites.find(item => item.stationName === currentStation?.name);
 
-  const handleSelectStation = (lineId: string, stationName: string) => {
+  function removeFavorite(favorite: FavoriteStation) {
+    setFavorites(previous => previous?.filter(item => item !== favorite) ?? []);
+  }
+
+  function toggleFavorite() {
+    if (!currentStation) return;
+    if (currentFavorite) {
+      removeFavorite(currentFavorite);
+    } else {
+      const favorite = { lineId: selectedLine.id, stationName: currentStation.name, side };
+      setFavorites(previous => [...(previous ?? []), favorite]);
+    }
+  }
+
+  const handleSelectStation = (
+    lineId: string,
+    stationName: string,
+    favoriteSide?: FavoriteStation["side"]
+  ) => {
     const line = metroLines.find((l) => l.id === lineId);
     if (!line) return;
     const stationIndex = line.stations.findIndex(station => station.name === stationName);
     if (stationIndex < 0) return;
+    if (favoriteSide) {
+      setReversedLines(previous => ({
+        ...previous,
+        [lineId]: line.directions[1].side === favoriteSide,
+      }));
+    }
     setSelectedStation({ lineId, stationIndex });
     setSelectedLineId(lineId);
     setSearchActive(false);
@@ -164,36 +208,28 @@ export default function MetroApp() {
             />
 
             {/* 站点列表 */}
-            <StationList
-              line={selectedLine}
-              favoriteStations={favorites}
-              key={selectedLineId}
-              currentIndex={lastStationIndex}
-              onStationClick={handleStationClick}
-            />
+            <div className="flex min-w-0 flex-1 flex-col">
+              <DirectionSwitch line={selectedLine} reversed={reversed} onToggle={toggleDirection} />
+              <StationList
+                line={selectedLine}
+                reversed={reversed}
+                favoriteStations={directionFavorites}
+                key={selectedLineId}
+                currentIndex={lastStationIndex}
+                onStationClick={handleStationClick}
+              />
+            </div>
           </>
         )}
 
         {activeTab === "home" && !isSearching && selectedStation && (
           <StationDetail
-            lineId={selectedStation.lineId}
+            line={selectedLine}
+            reversed={reversed}
+            onToggleDirection={toggleDirection}
             stationIndex={selectedStation.stationIndex}
-            isFavorite={favorites.some(
-              (f) =>
-                f.lineId === selectedStation.lineId &&
-                f.stationName ===
-                  metroLines
-                    .find((l) => l.id === selectedStation.lineId)
-                    ?.stations[selectedStation.stationIndex]?.name
-            )}
-            onToggleFavorite={() => {
-              const stationName = metroLines
-                .find((l) => l.id === selectedStation.lineId)
-                ?.stations[selectedStation.stationIndex]?.name;
-              if (stationName) {
-                toggleFavorite(selectedStation.lineId, stationName);
-              }
-            }}
+            isFavorite={!!currentFavorite}
+            onToggleFavorite={toggleFavorite}
             onNavigate={(index) =>
               setSelectedStation({ ...selectedStation, stationIndex: index })
             }
@@ -215,13 +251,7 @@ export default function MetroApp() {
         {activeTab === "favorites" && (
           <FavoritesView
             favorites={favorites}
-            onRemoveFavorite={(lineId, stationName) =>
-              setFavorites((prev) =>
-                prev.filter(
-                  (f) => !(f.lineId === lineId && f.stationName === stationName)
-                )
-              )
-            }
+            onRemoveFavorite={removeFavorite}
             onStationClick={handleSelectStation}
           />
         )}

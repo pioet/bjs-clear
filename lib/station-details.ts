@@ -1,3 +1,4 @@
+import type { LineDirection, MetroLine } from "./metro-data";
 import { lineDetailData, type DoorFacilities } from "./json-loader";
 
 export interface CarriageInfo {
@@ -6,15 +7,8 @@ export interface CarriageInfo {
 }
 
 export interface DirectionInfo {
-  terminal: string;
   doorSide: string;
   carriages: CarriageInfo[];
-}
-
-export interface StationDetail {
-  lineId: string;
-  stationName: string;
-  directions: DirectionInfo[];
 }
 
 function convertDoorsToCarriages(doors: DoorFacilities): CarriageInfo[] {
@@ -27,85 +21,17 @@ function convertDoorsToCarriages(doors: DoorFacilities): CarriageInfo[] {
     .sort((a, b) => a.carNumber - b.carNumber);
 }
 
-export function getStationDetail(
-  lineId: string,
+export function getDirectionInfo(
+  line: MetroLine,
   stationName: string,
-  terminals: [string, string]
-): StationDetail {
-  const lineName = Object.keys(lineDetailData).find(
-    (name) => name === `${lineId}号线` || name === lineId || (lineId === "10" && name === "10号线")
-  );
-
-  if (!lineName) {
-    return {
-      lineId,
-      stationName,
-      directions: [
-        {
-          terminal: terminals[0],
-          doorSide: "左门下车",
-          carriages: [
-            { carNumber: 3, facilities: ["楼梯", "A出口"] },
-            { carNumber: 22, facilities: ["无障碍升降平台", "B出口"] },
-          ],
-        },
-        {
-          terminal: terminals[1],
-          doorSide: "左门下车",
-          carriages: [
-            { carNumber: 2, facilities: ["楼梯", "B出口"] },
-            { carNumber: 21, facilities: ["无障碍升降平台", "A出口"] },
-          ],
-        },
-      ],
-    };
-  }
-
-  const lineData = lineDetailData[lineName];
-  const stationData = lineData.stations.find((s) => s.name === stationName);
-
-  if (!stationData) {
-    return {
-      lineId,
-      stationName,
-      directions: [
-        {
-          terminal: terminals[0],
-          doorSide: "左门下车",
-          carriages: [
-            { carNumber: 3, facilities: ["楼梯", "A出口"] },
-            { carNumber: 22, facilities: ["无障碍升降平台", "B出口"] },
-          ],
-        },
-        {
-          terminal: terminals[1],
-          doorSide: "左门下车",
-          carriages: [
-            { carNumber: 2, facilities: ["楼梯", "B出口"] },
-            { carNumber: 21, facilities: ["无障碍升降平台", "A出口"] },
-          ],
-        },
-      ],
-    };
-  }
-
-  const forwardDoorSide = stationData.up?.side === "left" ? "左门下车" : "右门下车";
-  const backwardDoorSide = stationData.down?.side === "left" ? "左门下车" : "右门下车";
+  direction: LineDirection
+): DirectionInfo | undefined {
+  const station = lineDetailData[line.name]?.stations.find(s => s.name === stationName);
+  const data = station?.[direction.side];
+  if (!data) return undefined;
 
   return {
-    lineId,
-    stationName,
-    directions: [
-      {
-        terminal: lineData.directions[0] || terminals[0],
-        doorSide: forwardDoorSide,
-        carriages: stationData.up?.doors ? convertDoorsToCarriages(stationData.up.doors) : [],
-      },
-      {
-        terminal: lineData.directions[1] || terminals[1],
-        doorSide: backwardDoorSide,
-        carriages: stationData.down?.doors ? convertDoorsToCarriages(stationData.down.doors) : [],
-      },
-    ],
+    doorSide: data.side === "left" ? "左侧开门" : data.side === "right" ? "右侧开门" : "",
+    carriages: convertDoorsToCarriages(data.doors),
   };
 }

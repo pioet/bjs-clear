@@ -8,6 +8,7 @@ import { getLineColor } from "@/lib/colors";
 
 interface StationListProps {
   line: MetroLine;
+  reversed: boolean;
   favoriteStations?: FavoriteStation[];
   currentIndex?: number;
   query?: string;
@@ -16,6 +17,7 @@ interface StationListProps {
 
 export function StationList({
   line,
+  reversed,
   favoriteStations,
   currentIndex,
   query = "",
@@ -28,22 +30,18 @@ export function StationList({
     .map((station, index) => ({ station, index }))
     .filter(({ station }) => stationScore(station.name, keyword) > 0);
 
+  if (reversed) rows.reverse();
+
   useLayoutEffect(() => {
-    if (keyword) {
+    if (keyword || !current.current) {
       list.current?.scrollTo(0, 0);
     } else {
       current.current?.scrollIntoView({ block: "center" });
     }
-  }, [currentIndex, keyword, line.id]);
+  }, [currentIndex, keyword, line.id, reversed]);
 
   return (
     <div ref={list} className="flex-1 min-w-0 overflow-y-auto overscroll-contain">
-      {!keyword && (
-        <div className="flex items-center justify-between px-4 py-3 bg-muted/30 border-b border-border text-sm text-muted-foreground">
-          <span>{line.terminals[0]}</span>
-          <span>{line.terminals[1]}</span>
-        </div>
-      )}
       {rows.length === 0 && (
         <p role="status" className="py-8 text-center text-sm text-muted-foreground">
           本线没有匹配的站点

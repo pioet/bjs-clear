@@ -1,12 +1,12 @@
 "use client";
 
 import { ChevronRight } from "lucide-react";
-import { metroLines, type FavoriteStation, type MetroLine } from "@/lib/metro-data";
+import { metroLines, type StationRef, type MetroLine } from "@/lib/metro-data";
 import { normalizeSearch, stationScore } from "@/lib/station-search";
 
 interface SearchResultsProps {
   query: string;
-  recent: FavoriteStation[];
+  recent: StationRef[];
   onSelectStation: (lineId: string, stationName: string) => void;
 }
 

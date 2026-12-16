@@ -1,17 +1,20 @@
 "use client";
 
 import { useState } from "react";
+import { DirectionSwitch } from "@/components/direction-switch";
 import { StationList } from "@/components/station-list";
 import {
   Drawer, DrawerClose, DrawerContent, DrawerTitle, DrawerTrigger,
 } from "@/components/ui/drawer";
 import { ChevronDown, ChevronLeft, ChevronRight, Star, X } from "lucide-react";
 import { metroLines, type MetroLine } from "@/lib/metro-data";
-import { getStationDetail, type DirectionInfo } from "@/lib/station-details";
+import { getDirectionInfo, type DirectionInfo } from "@/lib/station-details";
 import { getLineColor } from "@/lib/colors";
 
 interface StationDetailProps {
-  lineId: string;
+  line: MetroLine;
+  reversed: boolean;
+  onToggleDirection: () => void;
   stationIndex: number;
   isFavorite: boolean;
   onToggleFavorite: () => void;
@@ -20,32 +23,36 @@ interface StationDetailProps {
 }
 
 export function StationDetail({
-  lineId,
+  line,
+  reversed,
+  onToggleDirection,
   stationIndex,
   isFavorite,
   onToggleFavorite,
   onNavigate,
   onTransferLine,
 }: StationDetailProps) {
-  const line = metroLines.find((l) => l.id === lineId) || metroLines[0];
   const station = line.stations[stationIndex];
-  const stationDetail = getStationDetail(lineId, station.name, line.terminals);
-
-  const prevStation = stationIndex > 0 ? line.stations[stationIndex - 1] : null;
-  const nextStation =
-    stationIndex < line.stations.length - 1
-      ? line.stations[stationIndex + 1]
-      : null;
+  const direction = line.directions[reversed ? 1 : 0];
+  const info = getDirectionInfo(line, station.name, direction);
+  const step = reversed ? -1 : 1;
+  const prevStation = line.stations[stationIndex - step];
+  const nextStation = line.stations[stationIndex + step];
 
   return (
     <div className="flex-1 flex flex-col overflow-hidden bg-background">
       {/* 站点标题 */}
       <div className="px-4 py-3 border-b border-border">
         <div className="flex items-stretch overflow-hidden rounded-xl border border-border bg-card">
-          <StationPicker line={line} stationIndex={stationIndex} onNavigate={onNavigate} />
+          <StationPicker
+            line={line}
+            reversed={reversed}
+            stationIndex={stationIndex}
+            onNavigate={onNavigate}
+          />
           <button
             onClick={onToggleFavorite}
-            aria-label={isFavorite ? "取消收藏" : "收藏本站"}
+            aria-label={`${isFavorite ? "取消收藏" : "收藏本站"} · ${direction.name}方向`}
             aria-pressed={isFavorite}
             className="relative grid w-13 shrink-0 place-items-center before:absolute before:left-0 before:h-6 before:w-px before:bg-border hover:bg-foreground/5 active:bg-foreground/10"
           >
@@ -63,7 +70,7 @@ export function StationDetail({
         <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
           {prevStation ? (
             <button
-              onClick={() => onNavigate(stationIndex - 1)}
+              onClick={() => onNavigate(stationIndex - step)}
               aria-label={`上一站 ${prevStation.name}`}
               className="secondary-action"
             >
@@ -75,7 +82,7 @@ export function StationDetail({
           )}
           {nextStation ? (
             <button
-              onClick={() => onNavigate(stationIndex + 1)}
+              onClick={() => onNavigate(stationIndex + step)}
               aria-label={`下一站 ${nextStation.name}`}
               className="secondary-action"
             >
@@ -88,20 +95,27 @@ export function StationDetail({
         </div>
       </div>
 
-      {/* 方向信息列表 */}
+      <DirectionSwitch
+        line={line}
+        reversed={reversed}
+        onToggle={onToggleDirection}
+        doorSide={info?.doorSide}
+      />
       <div
-        key={lineId + "-" + stationIndex}
-        className="flex-1 overflow-y-auto p-4 space-y-4 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150"
+        key={`${line.id}-${stationIndex}-${direction.side}`}
+        className="flex-1 overflow-y-auto motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150"
       >
-        {stationDetail.directions.map((direction, idx) => (
-          <DirectionCard
-            key={idx}
-            direction={direction}
-            lineColor={line.color}
+        {info?.carriages.length ? (
+          <DirectionFacilities
+            direction={info}
             stationName={station.name}
             onTransferLine={onTransferLine}
           />
-        ))}
+        ) : (
+          <p className="p-6 text-center text-sm text-muted-foreground">
+            暂无本站该方向的设施信息
+          </p>
+        )}
       </div>
     </div>
   );
@@ -109,10 +123,12 @@ export function StationDetail({
 
 function StationPicker({
   line,
+  reversed,
   stationIndex,
   onNavigate,
 }: {
   line: MetroLine;
+  reversed: boolean;
   stationIndex: number;
   onNavigate: (index: number) => void;
 }) {
@@ -151,7 +167,7 @@ function StationPicker({
         <div className="flex items-center justify-between pl-4 pr-2">
           <DrawerTitle className="flex items-center gap-2">
             <span className="h-4 w-1 rounded" style={{ backgroundColor: line.color }} />
-            {line.name} · 全部站点
+            {line.name} · {line.directions[reversed ? 1 : 0].name}方向
           </DrawerTitle>
           <DrawerClose aria-label="关闭" className="icon-action">
             <X className="size-5" />
@@ -168,6 +184,7 @@ function StationPicker({
         />
         <StationList
           line={line}
+          reversed={reversed}
           currentIndex={stationIndex}
           query={query}
           onStationClick={(index) => {
@@ -198,94 +215,75 @@ function resolveTransferTarget(
 
 const facilityClass = "inline-flex h-11 items-center justify-center rounded-lg px-3 text-sm leading-tight";
 
-function DirectionCard({
+function DirectionFacilities({
   direction,
-  lineColor,
   stationName,
   onTransferLine,
 }: {
   direction: DirectionInfo;
-  lineColor: string;
   stationName: string;
   onTransferLine: (lineId: string, stationIndex: number) => void;
 }) {
-  const opensLeft = direction.doorSide === "左门下车";
   return (
-    <div className="rounded-xl overflow-hidden border border-border bg-background">
-      {/* 方向标题 */}
-      <div className="px-4 py-3 border-b border-border">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="flex items-center gap-2 font-semibold">
-            <span className="h-4 w-1 rounded-full" style={{ backgroundColor: lineColor }} />
-            {direction.terminal}方向
-          </h3>
-          <span className="ml-auto text-sm">
-            {opensLeft ? "左侧开门" : "右侧开门"}
-          </span>
-        </div>
-      </div>
-
-      {/* 车厢信息 */}
-      <div className="p-4 space-y-4">
-        {direction.carriages.map((carriage, idx) => (
-          <div key={idx} className="flex items-start gap-4">
-            {/* 车厢号 */}
-            <div className="flex h-11 shrink-0 items-center">
-              <span className="text-2xl font-bold text-foreground">
-                {carriage.carNumber}
-              </span>
-            </div>
-
-            {/* 设施标签 */}
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
-              {carriage.facilities.map((facility, fIdx) => {
-                const isExit = facility.includes("出口");
-                const lineColor = getLineColor(facility);
-                const isLine = lineColor !== "#666666";
-                const transferTarget = resolveTransferTarget(facility, stationName);
-
-                const tagClassName = `${facilityClass} ${
-                  isLine
-                    ? "text-white font-medium"
-                    : isExit
-                    ? "bg-foreground/5 text-foreground font-semibold"
-                    : "bg-foreground/5 text-foreground"
-                }`;
-
-                // 换乘线路标签：点击跳转到对应线路的该站点详情
-                if (transferTarget) {
-                  return (
-                    <button
-                      key={fIdx}
-                      onClick={() =>
-                        onTransferLine(
-                          transferTarget.lineId,
-                          transferTarget.stationIndex
-                        )
-                      }
-                      className={`secondary-action ${facilityClass} text-foreground`}
-                    >
-                      <span className="h-4 w-1 shrink-0 rounded-full" style={{ backgroundColor: lineColor }} />
-                      {facility}
-                      <ChevronRight className="size-4" />
-                    </button>
-                  );
-                }
-
-                return (
-                  <span
-                    key={fIdx}
-                    className={tagClassName}
-                    style={isLine ? { backgroundColor: lineColor } : undefined}
-                  >
-                    {facility}
-                  </span>
-                );
-              })}
-            </div>
+    <div className="p-4 space-y-4">
+      {direction.carriages.map((carriage, idx) => (
+        <div key={idx} className="flex items-start gap-4">
+          {/* 车厢号 */}
+          <div className="flex h-11 shrink-0 items-center">
+            <span className="text-2xl font-bold text-foreground">
+              {carriage.carNumber}
+            </span>
           </div>
-        ))}
-      </div>
+
+          {/* 设施标签 */}
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            {carriage.facilities.map((facility, fIdx) => {
+              const isExit = facility.includes("出口");
+              const lineColor = getLineColor(facility);
+              const isLine = lineColor !== "#666666";
+              const transferTarget = resolveTransferTarget(facility, stationName);
+
+              const tagClassName = `${facilityClass} ${
+                isLine
+                  ? "text-white font-medium"
+                  : isExit
+                  ? "bg-foreground/5 text-foreground font-semibold"
+                  : "bg-foreground/5 text-foreground"
+              }`;
+
+              // 换乘线路标签：点击跳转到对应线路的该站点详情
+              if (transferTarget) {
+                return (
+                  <button
+                    key={fIdx}
+                    onClick={() =>
+                      onTransferLine(
+                        transferTarget.lineId,
+                        transferTarget.stationIndex
+                      )
+                    }
+                    className={`secondary-action ${facilityClass} text-foreground`}
+                  >
+                    <span className="h-4 w-1 shrink-0 rounded-full" style={{ backgroundColor: lineColor }} />
+                    {facility}
+                    <ChevronRight className="size-4" />
+                  </button>
+                );
+              }
+
+              return (
+                <span
+                  key={fIdx}
+                  className={tagClassName}
+                  style={isLine ? { backgroundColor: lineColor } : undefined}
+                >
+                  {facility}
+                </span>
+              );
+            })}
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
