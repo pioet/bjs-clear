@@ -5,7 +5,7 @@ import { StationList } from "@/components/station-list";
 import {
   Drawer, DrawerClose, DrawerContent, DrawerTitle, DrawerTrigger,
 } from "@/components/ui/drawer";
-import { ArrowLeft, ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Star, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Star, X } from "lucide-react";
 import { metroLines, type MetroLine } from "@/lib/metro-data";
 import { getStationDetail, type DirectionInfo } from "@/lib/station-details";
 import { getLineColor } from "@/lib/colors";
@@ -40,14 +40,14 @@ export function StationDetail({
   return (
     <div className="flex-1 flex flex-col overflow-hidden bg-background">
       {/* 站点标题 */}
-      <div className="px-4 py-2 border-b border-border">
-        <div className="flex items-center justify-center gap-2">
+      <div className="px-4 py-3 border-b border-border">
+        <div className="flex items-stretch overflow-hidden rounded-xl border border-border bg-card">
           <StationPicker line={line} stationIndex={stationIndex} onNavigate={onNavigate} />
           <button
             onClick={onToggleFavorite}
             aria-label={isFavorite ? "取消收藏" : "收藏本站"}
             aria-pressed={isFavorite}
-            className="icon-action"
+            className="relative grid w-13 shrink-0 place-items-center before:absolute before:left-0 before:h-6 before:w-px before:bg-border hover:bg-foreground/5 active:bg-foreground/10"
           >
             <Star
               className={`h-5 w-5 motion-safe:transition-transform ${
@@ -60,7 +60,7 @@ export function StationDetail({
         </div>
 
         {/* 上下站导航 */}
-        <div className="mt-2 grid grid-cols-2 gap-3 text-sm">
+        <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
           {prevStation ? (
             <button
               onClick={() => onNavigate(stationIndex - 1)}
@@ -128,16 +128,19 @@ function StationPicker({
       }}
       autoFocus={false}
     >
-      <h2 className="min-w-0">
-        <DrawerTrigger className="secondary-action group max-w-full gap-2 rounded-full bg-foreground/5 px-3 text-foreground">
+      <h2 className="min-w-0 flex-1">
+        <DrawerTrigger className="group flex min-h-13 w-full items-center gap-2.5 px-3 py-2 text-left hover:bg-foreground/5 active:bg-foreground/10">
           <span
-            className="shrink-0 rounded px-2 py-0.5 text-xs font-medium text-white"
-            style={{ backgroundColor: line.color }}
+            className="shrink-0 rounded-md px-2 py-1 text-xs font-semibold"
+            style={{
+              backgroundColor: `color-mix(in srgb, ${line.color} 16%, var(--card))`,
+              color: `color-mix(in srgb, ${line.color} 48%, var(--foreground))`,
+            }}
           >
             {line.name}
           </span>
-          <span className="text-xl font-bold">{line.stations[stationIndex].name}</span>
-          <ChevronDown className="size-5 shrink-0 text-muted-foreground motion-safe:transition-transform group-data-[state=open]:rotate-180" />
+          <span className="text-lg font-semibold leading-snug">{line.stations[stationIndex].name}</span>
+          <ChevronDown className="ml-auto size-5 shrink-0 text-muted-foreground motion-safe:transition-transform group-data-[state=open]:rotate-180" />
           <span className="sr-only">切换站点</span>
         </DrawerTrigger>
       </h2>
@@ -193,6 +196,8 @@ function resolveTransferTarget(
   return { lineId: targetLine.id, stationIndex };
 }
 
+const facilityClass = "inline-flex h-11 items-center justify-center rounded-lg px-3 text-sm leading-tight";
+
 function DirectionCard({
   direction,
   lineColor,
@@ -214,10 +219,8 @@ function DirectionCard({
             <span className="h-4 w-1 rounded-full" style={{ backgroundColor: lineColor }} />
             {direction.terminal}方向
           </h3>
-          <span className="ml-auto inline-flex items-center gap-1 rounded-lg bg-foreground/5 px-2 py-1 text-sm">
-            {opensLeft && <ArrowLeft className="size-4" />}
+          <span className="ml-auto text-sm">
             {opensLeft ? "左侧开门" : "右侧开门"}
-            {!opensLeft && <ArrowRight className="size-4" />}
           </span>
         </div>
       </div>
@@ -227,7 +230,7 @@ function DirectionCard({
         {direction.carriages.map((carriage, idx) => (
           <div key={idx} className="flex items-start gap-4">
             {/* 车厢号 */}
-            <div className="flex-shrink-0">
+            <div className="flex h-11 shrink-0 items-center">
               <span className="text-2xl font-bold text-foreground">
                 {carriage.carNumber}
               </span>
@@ -241,7 +244,7 @@ function DirectionCard({
                 const isLine = lineColor !== "#666666";
                 const transferTarget = resolveTransferTarget(facility, stationName);
 
-                const tagClassName = `px-3 py-1.5 text-sm rounded-md break-words ${
+                const tagClassName = `${facilityClass} ${
                   isLine
                     ? "text-white font-medium"
                     : isExit
@@ -260,7 +263,7 @@ function DirectionCard({
                           transferTarget.stationIndex
                         )
                       }
-                      className="secondary-action text-sm text-foreground"
+                      className={`secondary-action ${facilityClass} text-foreground`}
                     >
                       <span className="h-4 w-1 shrink-0 rounded-full" style={{ backgroundColor: lineColor }} />
                       {facility}

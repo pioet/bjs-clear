@@ -21,33 +21,34 @@ export function LineSelector({
   }, [selectedLineId]);
 
   return (
-    <div className="w-24 flex-shrink-0 overflow-y-auto border-r border-border bg-background">
-      {lines.map((line) => (
-        <button
-          key={line.id}
-          ref={selectedLineId === line.id ? selectedButton : undefined}
-          aria-current={selectedLineId === line.id}
-          onClick={() => onSelectLine(line.id)}
-          className={cn(
-            "row-action min-h-13 w-full items-center gap-1.5 px-2 py-3 text-sm",
-            selectedLineId === line.id && "font-bold"
-          )}
-          style={{
-            backgroundColor: selectedLineId === line.id
-              ? `color-mix(in srgb, ${line.color} 16%, transparent)`
-              : undefined,
-          }}
-        >
-          <span
-            aria-hidden
-            className={cn("w-1 shrink-0 rounded-full transition-all",
-              selectedLineId === line.id ? "h-7" : "h-4"
-            )}
-            style={{ backgroundColor: line.color }}
-          />
-          {line.name}
-        </button>
-      ))}
+    <div className="w-24 flex-shrink-0 overflow-y-auto border-r border-border bg-foreground/[0.025] py-1">
+      {lines.map((line) => {
+        const selected = selectedLineId === line.id;
+        return (
+          <button
+            key={line.id}
+            ref={selected ? selectedButton : undefined}
+            aria-current={selected}
+            onClick={() => onSelectLine(line.id)}
+            className="group flex w-full"
+          >
+            <span
+              className={cn(
+                "grid min-h-13 w-full place-items-center text-sm transition-colors",
+                selected
+                  ? "font-bold"
+                  : "font-medium text-muted-foreground group-hover:bg-foreground/5 group-active:bg-foreground/10"
+              )}
+              style={selected ? {
+                backgroundColor: `color-mix(in srgb, ${line.color} 16%, var(--background))`,
+                color: `color-mix(in srgb, ${line.color} 48%, var(--foreground))`,
+              } : undefined}
+            >
+              {line.name}
+            </span>
+          </button>
+        );
+      })}
     </div>
   );
 }

@@ -1,6 +1,5 @@
 "use client";
 
-import { ArrowUpRight, Github, Mail, MessageSquare } from "lucide-react";
 import { BUILD_DATE } from "@/lib/build-info";
 
 export function AboutView() {
@@ -13,43 +12,52 @@ export function AboutView() {
           <p className="text-sm text-muted-foreground leading-relaxed mb-3">
             京铁门儿清是一款提供北京地铁站内设施信息的导航助手。通过精确到车门的对位指引，助您在复杂的车站中瞬时锁定换乘捷径、直达目标出口、秒寻应急设施。
           </p>
-          <div className="flex flex-wrap justify-between gap-2 text-sm text-muted-foreground">
-            <span>作者 pioet</span>
-            <span>编译日期 {BUILD_DATE}</span>
+          <div className="space-y-2 text-sm">
+            <div className="flex items-center gap-2">
+              <span className="text-muted-foreground">项目仓库：</span>
+              <a
+                href="https://github.com/pioet/bjs-clear"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-primary hover:underline"
+              >
+                https://github.com/pioet/bjs-clear
+              </a>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-muted-foreground">编译日期：</span>
+              <span className="text-foreground">{BUILD_DATE}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-muted-foreground">作者：</span>
+              <span className="text-foreground">pioet</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-muted-foreground">邮箱：</span>
+              <a
+                href="mailto:pioet@aliyun.com"
+                className="text-primary hover:underline"
+              >
+                pioet@aliyun.com
+              </a>
+            </div>
           </div>
         </section>
 
-        <section aria-label="项目与联系" className="space-y-3">
-          <div className="divide-y overflow-hidden rounded-xl border bg-card">
+        {/* 反馈 */}
+        <section className="border-t border-border pt-5">
+          <h2 className="text-base font-bold text-foreground mb-3">反馈</h2>
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            如有数据纠错或更新，以及任何建议，欢迎填写：
             <a
-              href="https://github.com/pioet/bjs-clear"
+              href="https://m4m2asrw.jsjform.com/f/dmdeP4"
               target="_blank"
               rel="noopener noreferrer"
-              className="row-action"
+              className="text-primary hover:underline"
             >
-              <Github className="size-5" />
-              项目仓库
-              <ArrowUpRight className="ml-auto size-4 text-muted-foreground" />
+              问题反馈
             </a>
-            <a href="mailto:pioet@aliyun.com" className="row-action">
-              <Mail className="size-5" />
-              <span className="flex flex-wrap items-center gap-x-2">
-                联系作者
-                <span className="text-sm text-muted-foreground">pioet@aliyun.com</span>
-              </span>
-              <ArrowUpRight className="ml-auto size-4 text-muted-foreground" />
-            </a>
-          </div>
-          <a
-            href="https://m4m2asrw.jsjform.com/f/dmdeP4"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="primary-action"
-          >
-            <MessageSquare className="size-5" />
-            问题反馈
-            <ArrowUpRight className="size-4" />
-          </a>
+          </p>
         </section>
 
         {/* 致谢 */}
