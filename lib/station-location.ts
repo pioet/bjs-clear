@@ -1,16 +1,21 @@
 import locations from "@/data/location.json";
 
-export interface StationLocation {
-  lng: number;
-  lat: number;
-  zoom?: number;
-}
+const byName: Record<string, { lng: number; lat: number }> = locations;
 
-const byName: Record<string, StationLocation> = locations;
+export function getStationMapUrl(stationName: string): string | undefined {
+  const location = byName[stationName];
+  if (!location) return undefined;
 
-export function getStationLocation(name: string) {
-  const location = byName[name];
-  if (!location || !Number.isFinite(location.lng) || !Number.isFinite(location.lat)
-    || Math.abs(location.lng) > 180 || Math.abs(location.lat) > 90) return undefined;
-  return location;
+  const { lng, lat } = location;
+  if (!Number.isFinite(lng) || !Number.isFinite(lat) ||
+      Math.abs(lng) > 180 || Math.abs(lat) > 90) return undefined;
+
+  const query = new URLSearchParams({
+    position: `${lng},${lat}`,
+    name: `${stationName}地铁站`,
+    coordinate: "gaode",
+    callnative: "0",
+    src: "bjs-clear",
+  });
+  return `https://uri.amap.com/marker?${query}`;
 }
