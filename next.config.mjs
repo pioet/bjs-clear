@@ -4,9 +4,6 @@ const nextConfig = {
   output: 'export',
   basePath: isGithubActions ? '/bjs-clear' : '',
   assetPrefix: isGithubActions ? '/bjs-clear/' : '',
-  typescript: {
-    ignoreBuildErrors: true,
-  },
   images: {
     unoptimized: true,
   },

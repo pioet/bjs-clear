@@ -1,4 +1,4 @@
-import { lineDetailData } from "./json-loader";
+import { lineDetailData, type DoorFacilities } from "./json-loader";
 
 export interface CarriageInfo {
   carNumber: number;
@@ -17,8 +17,9 @@ export interface StationDetail {
   directions: DirectionInfo[];
 }
 
-function convertDoorsToCarriages(doors: Record<string, string[]>): CarriageInfo[] {
+function convertDoorsToCarriages(doors: DoorFacilities): CarriageInfo[] {
   return Object.entries(doors)
+    .filter((entry): entry is [string, string[]] => entry[1] !== undefined)
     .map(([doorNumber, facilities]) => ({
       carNumber: parseInt(doorNumber, 10),
       facilities,

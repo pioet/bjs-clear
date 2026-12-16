@@ -27,6 +27,15 @@ import lineYanfang from "@/data/detail/燕房线.json";
 import lineDaxing from "@/data/detail/大兴机场线.json";
 import lineShoudu from "@/data/detail/首都机场线.json";
 
+export type DoorFacilities = Partial<Record<string, string[]>>;
+
+interface DirectionData {
+  time: string[];
+  arrival: number | string;
+  side: string;
+  doors: DoorFacilities;
+}
+
 export interface TomlLineData {
   line_name: string;
   carriage_num: number;
@@ -34,18 +43,8 @@ export interface TomlLineData {
   directions: string[];
   stations: Array<{
     name: string;
-    up?: {
-      time: string[];
-      arrival: number;
-      side: string;
-      doors: Record<string, string[]>;
-    };
-    down?: {
-      time: string[];
-      arrival: number;
-      side: string;
-      doors: Record<string, string[]>;
-    };
+    up?: DirectionData;
+    down?: DirectionData;
   }>;
 }
 
@@ -54,29 +53,29 @@ export const lineStations: Record<string, string[]> = lineData;
 export const transferData: Record<string, string[]> = transferJson;
 
 export const lineDetailData: Record<string, TomlLineData> = {
-  "1号线": line1 as TomlLineData,
-  "2号线": line2 as TomlLineData,
-  "3号线": line3 as TomlLineData,
-  "4号线": line4 as TomlLineData,
-  "5号线": line5 as TomlLineData,
-  "6号线": line6 as TomlLineData,
-  "7号线": line7 as TomlLineData,
-  "8号线": line8 as TomlLineData,
-  "9号线": line9 as TomlLineData,
-  "10号线": line10 as TomlLineData,
-  "11号线": line11 as TomlLineData,
-  "12号线": line12 as TomlLineData,
-  "13号线": line13 as TomlLineData,
-  "14号线": line14 as TomlLineData,
-  "15号线": line15 as TomlLineData,
-  "16号线": line16 as TomlLineData,
-  "17号线": line17 as TomlLineData,
-  "18号线": line18 as TomlLineData,
-  "19号线": line19 as TomlLineData,
-  "亦庄线": lineYizhuang as TomlLineData,
-  "房山线": lineFangshan as TomlLineData,
-  "昌平线": lineChangping as TomlLineData,
-  "燕房线": lineYanfang as TomlLineData,
-  "大兴机场线": lineDaxing as TomlLineData,
-  "首都机场线": lineShoudu as TomlLineData,
+  "1号线": line1,
+  "2号线": line2,
+  "3号线": line3,
+  "4号线": line4,
+  "5号线": line5,
+  "6号线": line6,
+  "7号线": line7,
+  "8号线": line8,
+  "9号线": line9,
+  "10号线": line10,
+  "11号线": line11,
+  "12号线": line12,
+  "13号线": line13,
+  "14号线": line14,
+  "15号线": line15,
+  "16号线": line16,
+  "17号线": line17,
+  "18号线": line18,
+  "19号线": line19,
+  "亦庄线": lineYizhuang,
+  "房山线": lineFangshan,
+  "昌平线": lineChangping,
+  "燕房线": lineYanfang,
+  "大兴机场线": lineDaxing,
+  "首都机场线": lineShoudu,
 };
