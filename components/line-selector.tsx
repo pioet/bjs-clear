@@ -21,7 +21,7 @@ export function LineSelector({
   }, [selectedLineId]);
 
   return (
-    <div className="w-28 flex-shrink-0 overflow-y-auto border-r border-border bg-background">
+    <div className="w-24 flex-shrink-0 overflow-y-auto border-r border-border bg-background">
       {lines.map((line) => (
         <button
           key={line.id}
@@ -29,18 +29,22 @@ export function LineSelector({
           aria-current={selectedLineId === line.id}
           onClick={() => onSelectLine(line.id)}
           className={cn(
-            "w-full px-3 py-4 text-left text-sm font-medium transition-colors border-l-4",
-            "active:bg-muted/70",
-            selectedLineId === line.id
-              ? "bg-muted border-l-primary text-primary"
-              : "border-l-transparent text-muted-foreground hover:bg-muted/50"
+            "flex min-h-13 w-full items-center gap-1.5 px-2 py-3 text-left text-sm transition-colors",
+            selectedLineId === line.id ? "font-bold" : "hover:bg-foreground/5"
           )}
           style={{
-            borderLeftColor:
-              selectedLineId === line.id ? line.color : "transparent",
-            color: selectedLineId === line.id ? line.color : undefined,
+            backgroundColor: selectedLineId === line.id
+              ? `color-mix(in srgb, ${line.color} 16%, transparent)`
+              : undefined,
           }}
         >
+          <span
+            aria-hidden
+            className={cn("w-1 shrink-0 rounded-full transition-all",
+              selectedLineId === line.id ? "h-7" : "h-4"
+            )}
+            style={{ backgroundColor: line.color }}
+          />
           {line.name}
         </button>
       ))}

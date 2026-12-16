@@ -1,60 +1,59 @@
 "use client";
 
-import { metroLines } from "@/lib/metro-data";
-import { Search } from "lucide-react";
+import { ChevronRight } from "lucide-react";
+import { metroLines, type FavoriteStation, type MetroLine } from "@/lib/metro-data";
+import { normalizeSearch, stationScore } from "@/lib/station-search";
 
 interface SearchResultsProps {
   query: string;
+  recent: FavoriteStation[];
   onSelectStation: (lineId: string, stationName: string) => void;
 }
 
-export function SearchResults({ query, onSelectStation }: SearchResultsProps) {
-  // 搜索所有匹配的站点
-  const results: { stationName: string; lineId: string; lineName: string; lineColor: string }[] = [];
-
-  metroLines.forEach((line) => {
-    line.stations.forEach((station) => {
-      if (station.name.includes(query)) {
-        results.push({
-          stationName: station.name,
-          lineId: line.id,
-          lineName: line.name,
-          lineColor: line.color,
-        });
-      }
-    });
-  });
-
-  if (results.length === 0) {
-    return (
-      <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground p-8">
-        <Search className="h-16 w-16 mb-4 opacity-30" />
-        <p className="text-lg font-medium">未找到相关站点</p>
-        <p className="text-sm mt-2">请尝试其他关键词</p>
-      </div>
-    );
+const groups = new Map<string, MetroLine[]>();
+for (const line of metroLines) {
+  for (const station of line.stations) {
+    const lines = groups.get(station.name) ?? [];
+    lines.push(line);
+    groups.set(station.name, lines);
   }
+}
+
+export function SearchResults({ query, recent, onSelectStation }: SearchResultsProps) {
+  const keyword = normalizeSearch(query);
+  const results = keyword
+    ? Array.from(groups, ([name, lines]) => ({ name, lines, score: stationScore(name, keyword) }))
+        .filter(item => item.score > 0)
+        .sort((a, b) => b.score - a.score)
+    : recent.map(({ stationName: name, lineId }) => ({
+        name, lines: groups.get(name)?.filter(line => line.id === lineId) ?? [],
+      }));
 
   return (
-    <div className="flex-1 overflow-y-auto p-4">
-      <p className="text-sm text-muted-foreground mb-3">
-        找到 {results.length} 个相关站点
-      </p>
+    <div key={keyword} className="flex-1 overflow-y-auto px-4 pb-4">
+      <h2 role="status" className="mb-3 text-sm text-muted-foreground">
+        {keyword
+          ? results.length ? `找到 ${results.length} 个站点` : "未找到相关站点"
+          : results.length ? "最近查看" : "暂无最近查看的站点"}
+      </h2>
       <div className="space-y-2">
-        {results.map((result, index) => (
-          <button
-            key={`${result.lineId}-${result.stationName}-${index}`}
-            onClick={() => onSelectStation(result.lineId, result.stationName)}
-            className="w-full flex items-center justify-between p-4 bg-muted/30 rounded-lg hover:bg-muted/50 active:bg-muted/70 transition-colors text-left min-h-[48px]"
-          >
-            <span className="font-medium">{result.stationName}</span>
-            <span
-              className="text-xs px-2 py-1 rounded text-white"
-              style={{ backgroundColor: result.lineColor }}
-            >
-              {result.lineName}
-            </span>
-          </button>
+        {results.map(({ name, lines }) => (
+          <section key={name + lines[0]?.id} className="overflow-hidden rounded-xl border bg-card">
+            {lines.length > 1 && <h3 className="px-3 pt-3 font-semibold">{name}</h3>}
+            {lines.map(line => (
+              <button
+                key={line.id}
+                aria-label={`${name} ${line.name}`}
+                onClick={() => onSelectStation(line.id, name)}
+                className="flex min-h-12 w-full items-center gap-2 px-3 text-left hover:bg-foreground/5"
+              >
+                {lines.length === 1 && <span className="mr-auto font-medium">{name}</span>}
+                <span className="h-4 w-1 rounded-full" style={{ backgroundColor: line.color }} />
+                <span className="text-sm">{line.name}</span>
+                <ChevronRight className="ml-auto size-4 text-muted-foreground" />
+              </button>
+            ))}
+          </section>
         ))}
       </div>
     </div>

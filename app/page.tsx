@@ -15,6 +15,8 @@ import { Train, ChevronLeft } from "lucide-react";
 export default function MetroApp() {
   const [selectedLineId, setSelectedLineId] = useState("1");
   const [lastStationIndex, setLastStationIndex] = useState<number>();
+  const [searchActive, setSearchActive] = useState(false);
+  const [recent, setRecent] = useState<FavoriteStation[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState<"home" | "favorites" | "about">(
     "home"
@@ -24,6 +26,37 @@ export default function MetroApp() {
     lineId: string;
     stationIndex: number;
   } | null>(null);
+
+  useEffect(() => {
+    try {
+      const saved: FavoriteStation[] = JSON.parse(localStorage.getItem("metro-recent") ?? "[]");
+      setRecent(saved.filter(item => metroLines.some(line =>
+        line.id === item.lineId && line.stations.some(station => station.name === item.stationName)
+      )).slice(0, 8));
+    } catch {
+      setRecent([]);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!selectedStation) return;
+    const { lineId, stationIndex } = selectedStation;
+    const stationName = metroLines.find(line => line.id === lineId)?.stations[stationIndex]?.name;
+    if (!stationName) return;
+    setRecent(previous => [
+      { lineId, stationName },
+      ...previous.filter(item => item.lineId !== lineId || item.stationName !== stationName),
+    ].slice(0, 8));
+  }, [selectedStation]);
+
+  useEffect(() => {
+    if (!recent.length) return;
+    try {
+      localStorage.setItem("metro-recent", JSON.stringify(recent));
+    } catch {
+      // 禁用本地存储时仍可在当前会话查看历史。
+    }
+  }, [recent]);
 
   // 从 localStorage 加载收藏
   useEffect(() => {
@@ -59,13 +92,12 @@ export default function MetroApp() {
 
   const handleSelectStation = (lineId: string, stationName: string) => {
     const line = metroLines.find((l) => l.id === lineId);
-    if (line) {
-      const stationIndex = line.stations.findIndex((s) => s.name === stationName);
-      if (stationIndex !== -1) {
-        setSelectedStation({ lineId, stationIndex });
-      }
-    }
+    if (!line) return;
+    const stationIndex = line.stations.findIndex(station => station.name === stationName);
+    if (stationIndex < 0) return;
+    setSelectedStation({ lineId, stationIndex });
     setSelectedLineId(lineId);
+    setSearchActive(false);
     setSearchQuery("");
     setActiveTab("home");
   };
@@ -74,36 +106,19 @@ export default function MetroApp() {
     setSelectedStation({ lineId: selectedLineId, stationIndex });
   };
 
-  const handleFavoriteStationClick = (lineId: string, stationName: string) => {
-    setSelectedStation({ lineId, stationIndex: 0 });
-    const line = metroLines.find((l) => l.id === lineId);
-    if (line) {
-      const stationIndex = line.stations.findIndex((s) => s.name === stationName);
-      if (stationIndex !== -1) {
-        setSelectedStation({ lineId, stationIndex });
-        setSelectedLineId(lineId);
-        setActiveTab("home");
-      }
-    }
-  };
-
   const handleBackFromDetail = () => {
-    setLastStationIndex(selectedStation?.stationIndex);
+    if (selectedStation) setLastStationIndex(selectedStation.stationIndex);
     setSelectedStation(null);
   };
 
   const handleTabChange = (tab: "home" | "favorites" | "about") => {
-    if (tab === "home") {
-      // 完全重置：关闭站点详情、清空搜索、线路重置回 1 号线
-      setSelectedStation(null);
-      setSearchQuery("");
-      setLastStationIndex(undefined);
-      setSelectedLineId("1");
-    }
+    handleBackFromDetail();
+    setSearchActive(false);
+    setSearchQuery("");
     setActiveTab(tab);
   };
 
-  const isSearching = searchQuery.length > 0 && activeTab === "home";
+  const isSearching = searchActive && activeTab === "home";
 
   return (
     <div className="flex flex-col h-screen bg-background max-w-md mx-auto border-x border-border">
@@ -126,7 +141,12 @@ export default function MetroApp() {
 
       {/* 搜索栏 */}
       {activeTab === "home" && !selectedStation && (
-        <SearchBar value={searchQuery} onChange={setSearchQuery} />
+        <SearchBar
+          value={searchQuery}
+          onChange={setSearchQuery}
+          active={searchActive}
+          onActiveChange={setSearchActive}
+        />
       )}
 
       {/* 主内容区 */}
@@ -187,6 +207,7 @@ export default function MetroApp() {
 
         {activeTab === "home" && isSearching && (
           <SearchResults
+            recent={recent}
             query={searchQuery}
             onSelectStation={handleSelectStation}
           />
@@ -202,7 +223,7 @@ export default function MetroApp() {
                 )
               )
             }
-            onStationClick={handleFavoriteStationClick}
+            onStationClick={handleSelectStation}
           />
         )}
 

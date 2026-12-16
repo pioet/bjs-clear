@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef } from "react";
 import { MetroLine, type FavoriteStation } from "@/lib/metro-data";
+import { stationScore, normalizeSearch } from "@/lib/station-search";
 import { cn } from "@/lib/utils";
 import { getLineColor } from "@/lib/colors";
 
@@ -22,10 +23,10 @@ export function StationList({
 }: StationListProps) {
   const list = useRef<HTMLDivElement>(null);
   const current = useRef<HTMLButtonElement>(null);
-  const keyword = query.trim().toLowerCase();
+  const keyword = normalizeSearch(query);
   const rows = line.stations
     .map((station, index) => ({ station, index }))
-    .filter(({ station }) => station.name.toLowerCase().includes(keyword));
+    .filter(({ station }) => stationScore(station.name, keyword) > 0);
 
   useLayoutEffect(() => {
     if (keyword) {
@@ -56,7 +57,7 @@ export function StationList({
           const isFavorite = favoriteStations?.some(
             (f) => f.lineId === line.id && f.stationName === station.name
           );
-          const isTerminal = isFirst || isLast;
+          const filled = isCurrent ? !favoriteStations : isFirst || isLast;
 
           return (
             <button
@@ -65,7 +66,7 @@ export function StationList({
               key={station.name}
               className={cn(
                 "flex w-full items-center py-2 px-4 text-left cursor-pointer active:bg-muted/50 transition-colors min-h-[44px]",
-                isCurrent ? "bg-muted font-semibold" : "hover:bg-muted/30"
+                isCurrent ? "bg-primary/12 font-semibold" : "hover:bg-muted/30"
               )}
               onClick={() => onStationClick(index)}
             >
@@ -73,13 +74,13 @@ export function StationList({
               <span
                 className={cn(
                   "relative rounded-full flex-shrink-0",
-                  isTerminal || isCurrent
+                  filled
                     ? "w-3 h-3" // 端点：小圆点
                     : "w-3 h-3 border-2 bg-background" // 普通站点：空心圆
                 )}
                 style={{
-                  backgroundColor: isTerminal || isCurrent ? line.color : undefined,
-                  borderColor: !isTerminal ? line.color : undefined,
+                  backgroundColor: filled ? line.color : undefined,
+                  borderColor: !filled ? line.color : undefined,
                 }}
               />
 
@@ -98,12 +99,14 @@ export function StationList({
                 {station.transfers?.filter((transfer) => transfer !== line.name).map((transfer) => (
                   <span
                     key={transfer}
+                    aria-label={transfer}
+                    title={transfer}
                     className="inline-flex items-center px-2 py-0.5 text-xs font-medium text-white rounded"
                     style={{
                       backgroundColor: getLineColor(transfer),
                     }}
                   >
-                    {transfer}
+                    {transfer.replace(/号?线$/, "")}
                   </span>
                 ))}
               </span>
