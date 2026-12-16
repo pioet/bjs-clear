@@ -55,7 +55,7 @@ export function StationList({
           const isFavorite = favoriteStations?.some(
             (f) => f.lineId === line.id && f.stationName === station.name
           );
-          const filled = isCurrent ? !favoriteStations : isFirst || isLast;
+          const isTerminal = isFirst || isLast;
 
           return (
             <button
@@ -64,7 +64,7 @@ export function StationList({
               key={station.name}
               className={cn(
                 "row-action w-full min-h-11 gap-0 py-2 px-4",
-                isCurrent && "bg-primary/12 font-semibold"
+                isCurrent && "bg-primary/12"
               )}
               onClick={() => onStationClick(index)}
             >
@@ -72,13 +72,13 @@ export function StationList({
               <span
                 className={cn(
                   "relative rounded-full flex-shrink-0",
-                  filled
+                  isTerminal
                     ? "w-3 h-3" // 端点：小圆点
                     : "w-3 h-3 border-2 bg-background" // 普通站点：空心圆
                 )}
                 style={{
-                  backgroundColor: filled ? line.color : undefined,
-                  borderColor: !filled ? line.color : undefined,
+                  backgroundColor: isTerminal ? line.color : undefined,
+                  borderColor: !isTerminal ? line.color : undefined,
                 }}
               />
 
@@ -109,7 +109,7 @@ export function StationList({
                 ))}
               </span>
               {isCurrent && (
-                <span className="ml-auto shrink-0 pl-2 text-xs text-primary">
+                <span className="ml-auto shrink-0 pl-2 text-xs text-muted-foreground">
                   {favoriteStations ? "上次查看" : "当前站"}
                 </span>
               )}

@@ -244,9 +244,9 @@ function DirectionFacilities({
     <div className="p-4 space-y-4">
       {direction.carriages.map((carriage, idx) => (
         <div key={idx} className="flex items-start gap-4">
-          {/* 车厢号 */}
+          {/* 车门号 */}
           <div className="flex h-11 shrink-0 items-center">
-            <span className="text-2xl font-bold text-foreground">
+            <span className="min-w-[2ch] text-right text-2xl font-bold tabular-nums text-foreground">
               {carriage.carNumber}
             </span>
           </div>
