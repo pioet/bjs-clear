@@ -11,7 +11,7 @@ import { FavoritesView } from "@/components/favorites-view";
 import { AboutView } from "@/components/about-view";
 import { SearchResults } from "@/components/search-results";
 import { StationDetail } from "@/components/station-detail";
-import { Train, ChevronLeft } from "lucide-react";
+import { Train } from "lucide-react";
 
 export default function MetroApp() {
   const [selectedLineId, setSelectedLineId] = useState("1");
@@ -166,22 +166,12 @@ export default function MetroApp() {
 
   return (
     <div className="flex flex-col h-dvh bg-background max-w-md mx-auto border-x border-border">
-      {/* 顶部标题栏 */}
-      <header className="flex items-center px-4 py-4 bg-primary text-primary-foreground relative">
-        {selectedStation && (
-          <button
-            aria-label="返回站点列表"
-            onClick={handleBackFromDetail}
-            className="icon-action absolute left-2"
-          >
-            <ChevronLeft className="h-6 w-6" />
-          </button>
-        )}
-        <div className="flex items-center justify-center gap-2 w-full">
-          <Train className="h-6 w-6" />
+      {activeTab === "about" && (
+        <header className="flex items-center justify-center gap-2 bg-primary px-4 py-4 text-primary-foreground">
+          <Train className="size-6" />
           <h1 className="text-xl font-bold">京铁门儿清</h1>
-        </div>
-      </header>
+        </header>
+      )}
 
       {/* 搜索栏 */}
       {activeTab === "home" && !selectedStation && (
@@ -224,6 +214,7 @@ export default function MetroApp() {
 
         {activeTab === "home" && !isSearching && selectedStation && (
           <StationDetail
+            onBack={handleBackFromDetail}
             line={selectedLine}
             reversed={reversed}
             onToggleDirection={toggleDirection}

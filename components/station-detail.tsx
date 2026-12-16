@@ -11,7 +11,11 @@ import { metroLines, type MetroLine } from "@/lib/metro-data";
 import { getDirectionInfo, type DirectionInfo } from "@/lib/station-details";
 import { getLineColor } from "@/lib/colors";
 
+const adjacentStationClass =
+  "secondary-action bg-foreground/5 text-foreground hover:bg-foreground/10 active:bg-foreground/15";
+
 interface StationDetailProps {
+  onBack: () => void;
   line: MetroLine;
   reversed: boolean;
   onToggleDirection: () => void;
@@ -23,6 +27,7 @@ interface StationDetailProps {
 }
 
 export function StationDetail({
+  onBack,
   line,
   reversed,
   onToggleDirection,
@@ -43,7 +48,14 @@ export function StationDetail({
     <div className="flex-1 flex flex-col overflow-hidden bg-background">
       {/* 站点标题 */}
       <div className="px-4 py-3 border-b border-border">
-        <div className="flex items-stretch overflow-hidden rounded-xl border border-border bg-card">
+        <div className="flex items-stretch gap-2">
+          <button
+            aria-label="返回站点列表"
+            onClick={onBack}
+            className="grid w-11 shrink-0 place-items-center rounded-xl border bg-card text-primary hover:bg-foreground/5 active:bg-foreground/10"
+          >
+            <ChevronLeft className="size-6" />
+          </button>
           <StationPicker
             line={line}
             reversed={reversed}
@@ -54,7 +66,7 @@ export function StationDetail({
             onClick={onToggleFavorite}
             aria-label={`${isFavorite ? "取消收藏" : "收藏本站"} · ${direction.name}方向`}
             aria-pressed={isFavorite}
-            className="relative grid w-13 shrink-0 place-items-center before:absolute before:left-0 before:h-6 before:w-px before:bg-border hover:bg-foreground/5 active:bg-foreground/10"
+            className="grid w-11 shrink-0 place-items-center rounded-xl border bg-card hover:bg-foreground/5 active:bg-foreground/10"
           >
             <Star
               className={`h-5 w-5 motion-safe:transition-transform ${
@@ -72,7 +84,7 @@ export function StationDetail({
             <button
               onClick={() => onNavigate(stationIndex - step)}
               aria-label={`上一站 ${prevStation.name}`}
-              className="secondary-action"
+              className={adjacentStationClass}
             >
               <ChevronLeft className="h-4 w-4" />
               <span>{prevStation.name}</span>
@@ -84,7 +96,7 @@ export function StationDetail({
             <button
               onClick={() => onNavigate(stationIndex + step)}
               aria-label={`下一站 ${nextStation.name}`}
-              className="secondary-action"
+              className={adjacentStationClass}
             >
               <span>{nextStation.name}</span>
               <ChevronRight className="h-4 w-4" />
@@ -145,9 +157,9 @@ function StationPicker({
       autoFocus={false}
     >
       <h2 className="min-w-0 flex-1">
-        <DrawerTrigger className="group flex min-h-13 w-full items-center gap-2.5 px-3 py-2 text-left hover:bg-foreground/5 active:bg-foreground/10">
+        <DrawerTrigger className="group flex min-h-12 w-full items-center gap-1.5 rounded-xl border bg-card px-2 py-2 text-left hover:bg-foreground/5 active:bg-foreground/10">
           <span
-            className="shrink-0 rounded-md px-2 py-1 text-xs font-semibold"
+            className="shrink-0 rounded-md px-1.5 py-1 text-xs font-semibold"
             style={{
               backgroundColor: `color-mix(in srgb, ${line.color} 16%, var(--card))`,
               color: `color-mix(in srgb, ${line.color} 48%, var(--foreground))`,
@@ -155,8 +167,8 @@ function StationPicker({
           >
             {line.name}
           </span>
-          <span className="text-lg font-semibold leading-snug">{line.stations[stationIndex].name}</span>
-          <ChevronDown className="ml-auto size-5 shrink-0 text-muted-foreground motion-safe:transition-transform group-data-[state=open]:rotate-180" />
+          <span className="text-base min-[360px]:text-lg font-semibold leading-snug">{line.stations[stationIndex].name}</span>
+          <ChevronDown className="ml-auto size-4 shrink-0 text-muted-foreground motion-safe:transition-transform group-data-[state=open]:rotate-180" />
           <span className="sr-only">切换站点</span>
         </DrawerTrigger>
       </h2>
