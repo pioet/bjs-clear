@@ -13,17 +13,15 @@ import { SearchResults } from "@/components/search-results";
 import { StationDetail } from "@/components/station-detail";
 import { Train } from "lucide-react";
 
+type DetailBackTarget =
+  | { view: "home"; lineId: string }
+  | { view: "search"; query: string }
+  | { view: "favorites" }
+  | { view: "detail"; lineId: string; stationIndex: number };
+
 export default function MetroApp() {
   const [selectedLineId, setSelectedLineId] = useState("1");
   const [reversedLines, setReversedLines] = useState<Record<string, boolean>>({});
-  const reversed = reversedLines[selectedLineId] ?? false;
-  function toggleDirection() {
-    setReversedLines(previous => ({
-      ...previous,
-      [selectedLineId]: !previous[selectedLineId],
-    }));
-  }
-
   const [lastStationIndex, setLastStationIndex] = useState<number>();
   const [searchActive, setSearchActive] = useState(false);
   const [recent, setRecent] = useState<StationRef[]>([]);
@@ -37,6 +35,16 @@ export default function MetroApp() {
     lineId: string;
     stationIndex: number;
   } | null>(null);
+  const [detailHistory, setDetailHistory] = useState<DetailBackTarget[]>([]);
+
+  const activeLineId = selectedStation?.lineId ?? selectedLineId;
+  const reversed = reversedLines[activeLineId] ?? false;
+  function toggleDirection() {
+    setReversedLines(previous => ({
+      ...previous,
+      [activeLineId]: !previous[activeLineId],
+    }));
+  }
 
   useEffect(() => {
     try {
@@ -98,16 +106,16 @@ export default function MetroApp() {
     }
   }, [savedFavorites]);
 
-  const selectedLine = useMemo(
-    () => metroLines.find((line) => line.id === selectedLineId) || metroLines[0],
-    [selectedLineId]
+  const activeLine = useMemo(
+    () => metroLines.find((line) => line.id === activeLineId) || metroLines[0],
+    [activeLineId]
   );
 
-  const side = selectedLine.directions[reversed ? 1 : 0].side;
+  const side = activeLine.directions[reversed ? 1 : 0].side;
   const directionFavorites = favorites.filter(
-    item => item.lineId === selectedLine.id && item.side === side
+    item => item.lineId === activeLine.id && item.side === side
   );
-  const currentStation = selectedStation && selectedLine.stations[selectedStation.stationIndex];
+  const currentStation = selectedStation && activeLine.stations[selectedStation.stationIndex];
   const currentFavorite = directionFavorites.find(item => item.stationName === currentStation?.name);
 
   function removeFavorite(favorite: FavoriteStation) {
@@ -119,7 +127,7 @@ export default function MetroApp() {
     if (currentFavorite) {
       removeFavorite(currentFavorite);
     } else {
-      const favorite = { lineId: selectedLine.id, stationName: currentStation.name, side };
+      const favorite = { lineId: activeLine.id, stationName: currentStation.name, side };
       setFavorites(previous => [...(previous ?? []), favorite]);
     }
   }
@@ -139,24 +147,79 @@ export default function MetroApp() {
         [lineId]: line.directions[1].side === favoriteSide,
       }));
     }
+    const backTarget: DetailBackTarget =
+      activeTab === "favorites"
+        ? { view: "favorites" }
+        : { view: "search", query: searchQuery };
+    setDetailHistory(previous => [...previous, backTarget]);
     setSelectedStation({ lineId, stationIndex });
-    setSelectedLineId(lineId);
     setSearchActive(false);
-    setSearchQuery("");
-    setActiveTab("home");
   };
 
   const handleStationClick = (stationIndex: number) => {
+    setDetailHistory(previous => [...previous, { view: "home", lineId: selectedLineId }]);
     setSelectedStation({ lineId: selectedLineId, stationIndex });
   };
 
+  const handleTransferLine = (lineId: string, stationIndex: number) => {
+    if (selectedStation) {
+      setDetailHistory(previous => [
+        ...previous,
+        { view: "detail", lineId: selectedStation.lineId, stationIndex: selectedStation.stationIndex },
+      ]);
+    }
+    setSelectedStation({ lineId, stationIndex });
+  };
+
   const handleBackFromDetail = () => {
-    if (selectedStation) setLastStationIndex(selectedStation.stationIndex);
+    const previousTarget = detailHistory[detailHistory.length - 1];
+    setDetailHistory(previous => previous.slice(0, -1));
+
+    if (!previousTarget) {
+      if (selectedStation && selectedStation.lineId === selectedLineId) {
+        setLastStationIndex(selectedStation.stationIndex);
+      }
+      setSelectedStation(null);
+      return;
+    }
+
+    if (previousTarget.view === "detail") {
+      setSelectedStation({
+        lineId: previousTarget.lineId,
+        stationIndex: previousTarget.stationIndex,
+      });
+      return;
+    }
+
+    if (previousTarget.view === "home") {
+      if (selectedStation && selectedStation.lineId === previousTarget.lineId) {
+        setLastStationIndex(selectedStation.stationIndex);
+      }
+      setSelectedLineId(previousTarget.lineId);
+      setSelectedStation(null);
+      setSearchActive(false);
+      setActiveTab("home");
+      return;
+    }
+
+    if (previousTarget.view === "search") {
+      setSelectedStation(null);
+      setSearchQuery(previousTarget.query);
+      setSearchActive(true);
+      setActiveTab("home");
+      return;
+    }
+
     setSelectedStation(null);
+    setActiveTab("favorites");
   };
 
   const handleTabChange = (tab: "home" | "favorites" | "about") => {
-    handleBackFromDetail();
+    if (selectedStation && selectedStation.lineId === selectedLineId) {
+      setLastStationIndex(selectedStation.stationIndex);
+    }
+    setDetailHistory([]);
+    setSelectedStation(null);
     setSearchActive(false);
     setSearchQuery("");
     setActiveTab(tab);
@@ -185,7 +248,7 @@ export default function MetroApp() {
 
       {/* 主内容区 */}
       <main className="flex-1 flex overflow-hidden">
-        {activeTab === "home" && !isSearching && !selectedStation && (
+        {!selectedStation && activeTab === "home" && !isSearching && (
           <>
             {/* 线路选择器 */}
             <LineSelector
@@ -199,9 +262,9 @@ export default function MetroApp() {
 
             {/* 站点列表 */}
             <div className="flex min-w-0 flex-1 flex-col">
-              <DirectionSwitch line={selectedLine} reversed={reversed} onToggle={toggleDirection} />
+              <DirectionSwitch line={activeLine} reversed={reversed} onToggle={toggleDirection} />
               <StationList
-                line={selectedLine}
+                line={activeLine}
                 reversed={reversed}
                 favoriteStations={directionFavorites}
                 key={selectedLineId}
@@ -212,10 +275,10 @@ export default function MetroApp() {
           </>
         )}
 
-        {activeTab === "home" && !isSearching && selectedStation && (
+        {selectedStation && (
           <StationDetail
             onBack={handleBackFromDetail}
-            line={selectedLine}
+            line={activeLine}
             reversed={reversed}
             onToggleDirection={toggleDirection}
             stationIndex={selectedStation.stationIndex}
@@ -224,14 +287,11 @@ export default function MetroApp() {
             onNavigate={(index) =>
               setSelectedStation({ ...selectedStation, stationIndex: index })
             }
-            onTransferLine={(lineId, stationIndex) => {
-              setSelectedStation({ lineId, stationIndex });
-              setSelectedLineId(lineId);
-            }}
+            onTransferLine={handleTransferLine}
           />
         )}
 
-        {activeTab === "home" && isSearching && (
+        {!selectedStation && activeTab === "home" && isSearching && (
           <SearchResults
             recent={recent}
             query={searchQuery}
@@ -239,7 +299,7 @@ export default function MetroApp() {
           />
         )}
 
-        {activeTab === "favorites" && (
+        {!selectedStation && activeTab === "favorites" && (
           <FavoritesView
             favorites={favorites}
             onRemoveFavorite={removeFavorite}
@@ -247,7 +307,7 @@ export default function MetroApp() {
           />
         )}
 
-        {activeTab === "about" && <AboutView />}
+        {!selectedStation && activeTab === "about" && <AboutView />}
       </main>
 
       {/* 底部导航 */}

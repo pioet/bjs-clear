@@ -52,7 +52,7 @@ export function StationDetail({
       <div className="px-4 py-3 border-b border-border">
         <div className="flex items-stretch gap-2">
           <button
-            aria-label="返回站点列表"
+            aria-label="返回上一页"
             onClick={onBack}
             className="grid w-11 shrink-0 place-items-center rounded-xl border bg-card text-primary hover:bg-foreground/5 active:bg-foreground/10"
           >
