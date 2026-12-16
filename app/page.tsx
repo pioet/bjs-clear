@@ -14,6 +14,7 @@ import { Train, ChevronLeft } from "lucide-react";
 
 export default function MetroApp() {
   const [selectedLineId, setSelectedLineId] = useState("1");
+  const [lastStationIndex, setLastStationIndex] = useState<number>();
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState<"home" | "favorites" | "about">(
     "home"
@@ -87,6 +88,7 @@ export default function MetroApp() {
   };
 
   const handleBackFromDetail = () => {
+    setLastStationIndex(selectedStation?.stationIndex);
     setSelectedStation(null);
   };
 
@@ -95,6 +97,7 @@ export default function MetroApp() {
       // 完全重置：关闭站点详情、清空搜索、线路重置回 1 号线
       setSelectedStation(null);
       setSearchQuery("");
+      setLastStationIndex(undefined);
       setSelectedLineId("1");
     }
     setActiveTab(tab);
@@ -108,6 +111,7 @@ export default function MetroApp() {
       <header className="flex items-center px-4 py-4 bg-primary text-primary-foreground relative">
         {selectedStation && (
           <button
+            aria-label="返回站点列表"
             onClick={handleBackFromDetail}
             className="absolute left-2 p-2 hover:bg-white/10 rounded-full transition-colors"
           >
@@ -133,14 +137,18 @@ export default function MetroApp() {
             <LineSelector
               lines={metroLines}
               selectedLineId={selectedLineId}
-              onSelectLine={setSelectedLineId}
+              onSelectLine={(id) => {
+                if (id !== selectedLineId) setLastStationIndex(undefined);
+                setSelectedLineId(id);
+              }}
             />
 
             {/* 站点列表 */}
             <StationList
               line={selectedLine}
               favoriteStations={favorites}
-              onToggleFavorite={toggleFavorite}
+              key={selectedLineId}
+              currentIndex={lastStationIndex}
               onStationClick={handleStationClick}
             />
           </>

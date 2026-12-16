@@ -1,7 +1,12 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Star } from "lucide-react";
-import { metroLines, type MetroLine, type Station } from "@/lib/metro-data";
+import { useState } from "react";
+import { StationList } from "@/components/station-list";
+import {
+  Drawer, DrawerClose, DrawerContent, DrawerTitle, DrawerTrigger,
+} from "@/components/ui/drawer";
+import { ChevronDown, ChevronLeft, ChevronRight, Star, X } from "lucide-react";
+import { metroLines, type MetroLine } from "@/lib/metro-data";
 import { getStationDetail, type DirectionInfo } from "@/lib/station-details";
 import { getLineColor } from "@/lib/colors";
 
@@ -37,18 +42,14 @@ export function StationDetail({
   return (
     <div className="flex-1 flex flex-col overflow-hidden bg-background">
       {/* 站点标题 */}
-      <div className="px-4 py-3 border-b border-border">
+      <div className="px-4 py-1 border-b border-border">
         <div className="flex items-center justify-center gap-2">
-          <span
-            className="px-2 py-0.5 text-xs font-medium text-white rounded"
-            style={{ backgroundColor: line.color }}
-          >
-            {line.name}
-          </span>
-          <h2 className="text-xl font-bold">{station.name}</h2>
+          <StationPicker line={line} stationIndex={stationIndex} onNavigate={onNavigate} />
           <button
             onClick={onToggleFavorite}
-            className="p-1 rounded-full hover:bg-muted active:bg-muted/70 transition-colors"
+            aria-label={isFavorite ? "取消收藏" : "收藏本站"}
+            aria-pressed={isFavorite}
+            className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-muted active:bg-muted/70 transition-colors"
           >
             <Star
               className={`h-5 w-5 ${
@@ -61,11 +62,11 @@ export function StationDetail({
         </div>
 
         {/* 上下站导航 */}
-        <div className="flex items-center justify-between mt-3 text-sm">
+        <div className="flex items-center justify-between gap-3 text-sm">
           {prevStation ? (
             <button
               onClick={() => onNavigate(stationIndex - 1)}
-              className="flex items-center gap-1 text-primary hover:underline active:opacity-70"
+              className="flex min-h-11 items-center gap-1 text-primary hover:underline active:opacity-70"
             >
               <ChevronLeft className="h-4 w-4" />
               <span>{prevStation.name}</span>
@@ -76,7 +77,7 @@ export function StationDetail({
           {nextStation ? (
             <button
               onClick={() => onNavigate(stationIndex + 1)}
-              className="flex items-center gap-1 text-primary hover:underline active:opacity-70"
+              className="flex min-h-11 items-center gap-1 text-primary hover:underline active:opacity-70"
             >
               <span>{nextStation.name}</span>
               <ChevronRight className="h-4 w-4" />
@@ -88,7 +89,10 @@ export function StationDetail({
       </div>
 
       {/* 方向信息列表 */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+      <div
+        key={lineId + "-" + stationIndex}
+        className="flex-1 overflow-y-auto p-4 space-y-4 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150"
+      >
         {stationDetail.directions.map((direction, idx) => (
           <DirectionCard
             key={idx}
@@ -100,6 +104,76 @@ export function StationDetail({
         ))}
       </div>
     </div>
+  );
+}
+
+function StationPicker({
+  line,
+  stationIndex,
+  onNavigate,
+}: {
+  line: MetroLine;
+  stationIndex: number;
+  onNavigate: (index: number) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+
+  return (
+    <Drawer
+      open={open}
+      onOpenChange={(next) => {
+        if (next) setQuery("");
+        setOpen(next);
+      }}
+      autoFocus={false}
+    >
+      <h2 className="min-w-0">
+        <DrawerTrigger className="flex min-h-11 items-center gap-2 rounded-lg px-2 hover:bg-muted active:bg-muted">
+          <span
+            className="shrink-0 rounded px-2 py-0.5 text-xs font-medium text-white"
+            style={{ backgroundColor: line.color }}
+          >
+            {line.name}
+          </span>
+          <span className="text-xl font-bold">{line.stations[stationIndex].name}</span>
+          <ChevronDown className="size-5 shrink-0 text-muted-foreground" />
+          <span className="sr-only">切换站点</span>
+        </DrawerTrigger>
+      </h2>
+      <DrawerContent
+        aria-describedby={undefined}
+        className="mx-auto h-[78dvh] max-w-md pb-[env(safe-area-inset-bottom)]"
+      >
+        <div className="flex items-center justify-between pl-4 pr-2">
+          <DrawerTitle className="flex items-center gap-2">
+            <span className="h-4 w-1 rounded" style={{ backgroundColor: line.color }} />
+            {line.name} · 全部站点
+          </DrawerTitle>
+          <DrawerClose aria-label="关闭" className="grid size-11 place-items-center">
+            <X className="size-5" />
+          </DrawerClose>
+        </div>
+        <input
+          type="search"
+          data-vaul-no-drag
+          aria-label="搜索本线站点"
+          placeholder="搜索本线站点"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          className="mx-4 mb-2 rounded-lg bg-muted px-3 py-2 text-base"
+        />
+        <StationList
+          line={line}
+          currentIndex={stationIndex}
+          query={query}
+          onStationClick={(index) => {
+            setOpen(false);
+            if (index !== stationIndex) onNavigate(index);
+          }}
+        />
+      </DrawerContent>
+    </Drawer>
   );
 }
 

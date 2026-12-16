@@ -1,5 +1,6 @@
 "use client";
 
+import { useLayoutEffect, useRef } from "react";
 import { MetroLine } from "@/lib/metro-data";
 import { cn } from "@/lib/utils";
 
@@ -14,11 +15,18 @@ export function LineSelector({
   selectedLineId,
   onSelectLine,
 }: LineSelectorProps) {
+  const selectedButton = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    selectedButton.current?.scrollIntoView({ block: "nearest" });
+  }, [selectedLineId]);
+
   return (
     <div className="w-28 flex-shrink-0 overflow-y-auto border-r border-border bg-background">
       {lines.map((line) => (
         <button
           key={line.id}
+          ref={selectedLineId === line.id ? selectedButton : undefined}
+          aria-current={selectedLineId === line.id}
           onClick={() => onSelectLine(line.id)}
           className={cn(
             "w-full px-3 py-4 text-left text-sm font-medium transition-colors border-l-4",
