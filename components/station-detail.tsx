@@ -7,7 +7,7 @@ import {
   Drawer, DrawerClose, DrawerContent, DrawerTitle, DrawerTrigger,
 } from "@/components/ui/drawer";
 import {
-  ArrowLeft, ArrowLeftRight, ArrowRight, Check, ChevronLeft, ChevronRight, Menu, Share2, Star, X,
+  ArrowLeftRight, Check, ChevronLeft, ChevronRight, Menu, Share2, Star, X,
 } from "lucide-react";
 import { metroLines, type MetroLine } from "@/lib/metro-data";
 import { getDirectionInfo, type DirectionInfo } from "@/lib/station-details";
@@ -138,13 +138,11 @@ export function StationDetail({
             aria-label={`${isFavorite ? "取消收藏" : "收藏本站"} · ${direction.name}方向`}
             aria-pressed={isFavorite}
             title={isFavorite ? "取消收藏" : "收藏"}
-            className="grid size-11 shrink-0 place-items-center rounded-xl border bg-card hover:bg-foreground/5 active:bg-foreground/10"
+            className="grid size-11 shrink-0 place-items-center rounded-xl border bg-card text-primary hover:bg-foreground/5 active:bg-foreground/10"
           >
             <Star
               className={`h-5 w-5 motion-safe:transition-transform ${
-                isFavorite
-                  ? "scale-110 fill-yellow-400 text-yellow-500"
-                  : "text-muted-foreground"
+                isFavorite ? "scale-110 fill-yellow-400 text-yellow-500" : ""
               }`}
             />
           </button>
@@ -153,12 +151,12 @@ export function StationDetail({
             onClick={handleShare}
             aria-label={`分享本站链接 · ${line.name} ${station.name} ${direction.name}方向`}
             title={shareStatus === "copied" ? "链接已复制" : "分享本站链接"}
-            className="grid size-11 shrink-0 place-items-center rounded-xl border bg-card hover:bg-foreground/5 active:bg-foreground/10"
+            className="grid size-11 shrink-0 place-items-center rounded-xl border bg-card text-primary hover:bg-foreground/5 active:bg-foreground/10"
           >
             {shareStatus === "copied" ? (
               <Check className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
             ) : (
-              <Share2 className="h-5 w-5 text-muted-foreground" />
+              <Share2 className="h-5 w-5" />
             )}
           </button>
         </div>
@@ -212,17 +210,18 @@ export function StationDetail({
               <h3 className="mb-3 text-sm font-medium text-muted-foreground">
                 开门方向
               </h3>
-              <span
-                className={`${facilityClass} gap-1.5 bg-foreground/5 font-semibold text-foreground`}
-              >
-                {info.doorSide.includes("左") && (
-                  <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
-                )}
-                <span>{info.doorSide}</span>
-                {info.doorSide.includes("右") && (
-                  <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
-                )}
-              </span>
+              <div className="flex items-center gap-4">
+                <div className={`${doorColumnClass} justify-center`}>
+                  <DoorSideIcon
+                    direction={info.doorSide.includes("左") ? "left" : "right"}
+                  />
+                </div>
+                <span
+                  className={`${facilityClass} bg-foreground/5 font-semibold text-foreground`}
+                >
+                  {info.doorSide}
+                </span>
+              </div>
             </section>
           )}
 
@@ -344,7 +343,30 @@ function resolveTransferTarget(
   return { lineId: targetLine.id, stationIndex };
 }
 
+const doorColumnClass = "flex h-11 w-8 shrink-0 items-center";
 const facilityClass = "inline-flex h-11 items-center justify-center rounded-lg px-3 text-sm leading-tight";
+
+function DoorSideIcon({ direction }: { direction: "left" | "right" }) {
+  const arrowPath =
+    direction === "left"
+      ? "M18 10.5h-6.5V7L6 12l5.5 5v-3.5H18v-3Z"
+      : "M6 10.5h6.5V7l5.5 5-5.5 5v-3.5H6v-3Z";
+
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="size-8 shrink-0 text-foreground"
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      <path
+        fillRule="evenodd"
+        clipRule="evenodd"
+        d={`M12 0a12 12 0 1 0 0 24 12 12 0 0 0 0-24Z ${arrowPath}`}
+      />
+    </svg>
+  );
+}
 
 function DirectionFacilities({
   direction,
@@ -360,8 +382,8 @@ function DirectionFacilities({
       {direction.carriages.map((carriage, idx) => (
         <div key={idx} className="flex items-start gap-4">
           {/* 车门号 */}
-          <div className="flex h-11 shrink-0 items-center">
-            <span className="min-w-[2ch] text-right text-2xl font-bold tabular-nums text-foreground">
+          <div className={`${doorColumnClass} justify-end`}>
+            <span className="text-right text-2xl font-bold tabular-nums text-foreground">
               {carriage.carNumber}
             </span>
           </div>
