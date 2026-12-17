@@ -1,16 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DirectionSwitch } from "@/components/direction-switch";
 import { StationMapDrawer } from "@/components/station-map-drawer";
 import { StationList } from "@/components/station-list";
 import {
   Drawer, DrawerClose, DrawerContent, DrawerTitle, DrawerTrigger,
 } from "@/components/ui/drawer";
-import { ChevronDown, ChevronLeft, ChevronRight, Star, X } from "lucide-react";
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Share2, Star, X } from "lucide-react";
 import { metroLines, type MetroLine } from "@/lib/metro-data";
 import { getDirectionInfo, type DirectionInfo } from "@/lib/station-details";
 import { getLineColor } from "@/lib/colors";
+import { buildStationSharePath, buildStationShareUrl, copyTextToClipboard } from "@/lib/station-share";
 
 const adjacentStationClass =
   "secondary-action bg-foreground/5 text-foreground hover:bg-foreground/10 active:bg-foreground/15";
@@ -44,9 +45,43 @@ export function StationDetail({
   const step = reversed ? -1 : 1;
   const prevStation = line.stations[stationIndex - step];
   const nextStation = line.stations[stationIndex + step];
+  const [shareStatus, setShareStatus] = useState<"idle" | "copied" | "failed">("idle");
+  const shareTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    setShareStatus("idle");
+    if (shareTimerRef.current) {
+      clearTimeout(shareTimerRef.current);
+      shareTimerRef.current = null;
+    }
+  }, [line.id, stationIndex, direction.side]);
+
+  useEffect(() => {
+    return () => {
+      if (shareTimerRef.current) {
+        clearTimeout(shareTimerRef.current);
+      }
+    };
+  }, []);
+
+  async function handleShare() {
+    const shareUrl = buildStationShareUrl(line, station.name, direction.side);
+    const copied = await copyTextToClipboard(shareUrl);
+    if (!copied && typeof window !== "undefined") {
+      window.history.replaceState(null, "", buildStationSharePath(line, station.name, direction.side));
+    }
+    setShareStatus(copied ? "copied" : "failed");
+    if (shareTimerRef.current) {
+      clearTimeout(shareTimerRef.current);
+    }
+    shareTimerRef.current = setTimeout(() => {
+      setShareStatus("idle");
+      shareTimerRef.current = null;
+    }, 2000);
+  }
 
   return (
-    <div className="flex-1 flex flex-col overflow-hidden bg-background">
+    <div className="relative flex-1 flex flex-col overflow-hidden bg-background">
       {/* 站点标题 */}
       <div className="px-4 py-3 border-b border-border">
         <div className="flex items-stretch gap-2">
@@ -77,6 +112,19 @@ export function StationDetail({
                   : "text-muted-foreground"
               }`}
             />
+          </button>
+          <button
+            type="button"
+            onClick={handleShare}
+            aria-label={`分享本站链接 · ${line.name} ${station.name} ${direction.name}方向`}
+            title={shareStatus === "copied" ? "链接已复制" : "分享本站链接"}
+            className="grid w-11 shrink-0 place-items-center rounded-xl border bg-card hover:bg-foreground/5 active:bg-foreground/10"
+          >
+            {shareStatus === "copied" ? (
+              <Check className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+            ) : (
+              <Share2 className="h-5 w-5 text-muted-foreground" />
+            )}
           </button>
         </div>
 
@@ -131,6 +179,17 @@ export function StationDetail({
           </p>
         )}
       </div>
+      {shareStatus !== "idle" && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="pointer-events-none absolute inset-x-4 bottom-4 z-20 flex justify-center"
+        >
+          <span className="rounded-full bg-foreground px-3.5 py-1.5 text-xs font-medium text-background shadow-md motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-150">
+            {shareStatus === "copied" ? "分享链接已复制到剪贴板" : "复制失败，请手动复制地址栏链接"}
+          </span>
+        </div>
+      )}
     </div>
   );
 }
