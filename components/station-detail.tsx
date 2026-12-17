@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { doorColumnClass, facilityClass, DoorSideIcon } from "./platform-ui";
 import { StationMapDrawer } from "@/components/station-map-drawer";
 import { StationList } from "@/components/station-list";
 import {
   Drawer, DrawerClose, DrawerContent, DrawerTitle, DrawerTrigger,
 } from "@/components/ui/drawer";
 import {
-  ArrowLeftRight, Check, ChevronLeft, ChevronRight, Menu, Share2, Star, X,
+  ArrowLeftRight, Check, ChevronLeft, ChevronRight, Menu, Navigation, Share2, Star, X,
 } from "lucide-react";
 import { metroLines, type MetroLine } from "@/lib/metro-data";
 import { getDirectionInfo, type DirectionInfo } from "@/lib/station-details";
@@ -25,6 +26,7 @@ const currentStationClass =
 
 interface StationDetailProps {
   onBack: () => void;
+  onPlan: () => void;
   line: MetroLine;
   reversed: boolean;
   onToggleDirection: () => void;
@@ -37,6 +39,7 @@ interface StationDetailProps {
 
 export function StationDetail({
   onBack,
+  onPlan,
   line,
   reversed,
   onToggleDirection,
@@ -91,8 +94,8 @@ export function StationDetail({
   return (
     <div className="relative flex-1 flex flex-col overflow-hidden bg-background">
       {/* 顶部栏：线路方向与操作 */}
-      <div className="border-b border-border px-4 py-3">
-        <div className="flex items-center gap-1.5">
+      <div className="border-b border-border px-2 py-3 min-[400px]:px-4">
+        <div className="flex items-center gap-1 max-[399px]:[&>button]:size-10 max-[359px]:[&>button]:size-9">
           <button
             type="button"
             aria-label="返回上一页"
@@ -104,7 +107,7 @@ export function StationDetail({
 
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-0.5 px-1">
             <span
-              className="shrink-0 rounded-md px-1.5 py-0.5 text-xs font-semibold"
+              className="rounded-md px-1.5 py-0.5 text-xs font-semibold"
               style={{
                 backgroundColor: `color-mix(in srgb, ${line.color} 16%, var(--card))`,
                 color: `color-mix(in srgb, ${line.color} 48%, var(--foreground))`,
@@ -116,7 +119,7 @@ export function StationDetail({
               className="text-sm font-semibold leading-tight text-foreground"
               aria-live="polite"
             >
-              {direction.name}方向
+              {direction.name}{!direction.name.includes("环）") && "方向"}
             </span>
           </div>
 
@@ -128,6 +131,16 @@ export function StationDetail({
             className="grid size-11 shrink-0 place-items-center rounded-xl border bg-card text-primary hover:bg-foreground/5 active:bg-foreground/10"
           >
             <ArrowLeftRight className="size-5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={onPlan}
+            aria-label="到这里去"
+            title="到这里去"
+            className="grid size-11 shrink-0 place-items-center rounded-xl border bg-card text-primary hover:bg-foreground/5 active:bg-foreground/10"
+          >
+            <Navigation className="size-5" />
           </button>
 
           <StationMapDrawer stationName={station.name} />
@@ -341,31 +354,6 @@ function resolveTransferTarget(
   );
   if (stationIndex === -1) return null;
   return { lineId: targetLine.id, stationIndex };
-}
-
-const doorColumnClass = "flex h-11 w-8 shrink-0 items-center";
-const facilityClass = "inline-flex h-11 items-center justify-center rounded-lg px-3 text-sm leading-tight";
-
-function DoorSideIcon({ direction }: { direction: "left" | "right" }) {
-  const arrowPath =
-    direction === "left"
-      ? "M18 10.5h-6.5V7L6 12l5.5 5v-3.5H18v-3Z"
-      : "M6 10.5h6.5V7l5.5 5-5.5 5v-3.5H6v-3Z";
-
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className="size-8 shrink-0 text-foreground"
-      fill="currentColor"
-      aria-hidden="true"
-    >
-      <path
-        fillRule="evenodd"
-        clipRule="evenodd"
-        d={`M12 0a12 12 0 1 0 0 24 12 12 0 0 0 0-24Z ${arrowPath}`}
-      />
-    </svg>
-  );
 }
 
 function DirectionFacilities({

@@ -7,7 +7,9 @@ import { LineSelector } from "@/components/line-selector";
 import { DirectionSwitch } from "@/components/direction-switch";
 import { StationList } from "@/components/station-list";
 import { SearchBar } from "@/components/search-bar";
-import { BottomNav } from "@/components/bottom-nav";
+import { RouteView, RouteFavorites, useTrips, isSavedRoute, sameRoute } from "@/components/route-view";
+import { parseRoute, type SavedRoute, type Trip } from "@/lib/routes";
+import { BottomNav, type Tab } from "@/components/bottom-nav";
 import { FavoritesView } from "@/components/favorites-view";
 import { AboutView } from "@/components/about-view";
 import { SearchResults } from "@/components/search-results";
@@ -17,7 +19,7 @@ import { Train } from "lucide-react";
 type DetailBackTarget =
   | { view: "home"; lineId: string }
   | { view: "search"; query: string }
-  | { view: "favorites" }
+  | { view: "favorites" | "navigation" }
   | { view: "detail"; lineId: string; stationIndex: number };
 
 export default function MetroApp() {
@@ -27,9 +29,23 @@ export default function MetroApp() {
   const [searchActive, setSearchActive] = useState(false);
   const [recent, setRecent] = useState<StationRef[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
-  const [activeTab, setActiveTab] = useState<"home" | "favorites" | "about">(
+  const [activeTab, setActiveTab] = useState<Tab>(
     "home"
   );
+  const [routes, saveRoutes] = useTrips<SavedRoute>("metro-route-favorites", isSavedRoute);
+  const [planner, setPlanner] = useState<{ initial: Trip | SavedRoute; id: number }>({
+    initial: { from: "", to: "" }, id: 0,
+  });
+  function openPlanner(initial: Trip | SavedRoute) {
+    setPlanner(previous => ({ initial, id: previous.id + 1 }));
+    handleTabChange("navigation");
+  }
+  function toggleRoute(route: SavedRoute) {
+    saveRoutes(routes.some(item => sameRoute(route, item))
+      ? routes.filter(item => !sameRoute(route, item))
+      : [route, ...routes]);
+  }
+
   const [savedFavorites, setFavorites] = useState<FavoriteStation[] | null>(null);
   const favorites = savedFavorites ?? [];
   const [selectedStation, setSelectedStation] = useState<{
@@ -49,6 +65,13 @@ export default function MetroApp() {
   }
 
   useEffect(() => {
+    const shared = parseRoute(window.location.search);
+    if (shared) {
+      openPlanner(shared);
+      window.history.replaceState(null, "", "/");
+      setUrlResolved(true);
+      return;
+    }
     const parsed = parseStationShareParams(window.location.search);
     if (parsed) {
       setSelectedLineId(parsed.lineId);
@@ -189,8 +212,8 @@ export default function MetroApp() {
       }));
     }
     const backTarget: DetailBackTarget =
-      activeTab === "favorites"
-        ? { view: "favorites" }
+      activeTab === "favorites" || activeTab === "navigation"
+        ? { view: activeTab }
         : { view: "search", query: searchQuery };
     setDetailHistory(previous => [...previous, backTarget]);
     setSelectedStation({ lineId, stationIndex });
@@ -252,10 +275,10 @@ export default function MetroApp() {
     }
 
     setSelectedStation(null);
-    setActiveTab("favorites");
+    setActiveTab(previousTarget.view);
   };
 
-  const handleTabChange = (tab: "home" | "favorites" | "about") => {
+  const handleTabChange = (tab: Tab) => {
     if (selectedStation && selectedStation.lineId === selectedLineId) {
       setLastStationIndex(selectedStation.stationIndex);
     }
@@ -319,6 +342,7 @@ export default function MetroApp() {
         {selectedStation && (
           <StationDetail
             onBack={handleBackFromDetail}
+            onPlan={() => openPlanner({ from: "", to: currentStation!.name })}
             line={activeLine}
             reversed={reversed}
             onToggleDirection={toggleDirection}
@@ -340,9 +364,15 @@ export default function MetroApp() {
           />
         )}
 
+        <div className={activeTab === "navigation" && !selectedStation ? "min-w-0 flex-1" : "hidden"}>
+          <RouteView key={planner.id} initial={planner.initial}
+            saved={routes} toggle={toggleRoute} open={handleSelectStation} />
+        </div>
+
         {!selectedStation && activeTab === "favorites" && (
           <FavoritesView
             favorites={favorites}
+            routes={routes.length ? <RouteFavorites items={routes} open={openPlanner} remove={toggleRoute} /> : null}
             onRemoveFavorite={removeFavorite}
             onStationClick={handleSelectStation}
           />

@@ -1,18 +1,21 @@
 "use client";
 
-import { TrainFront, Star, Info } from "lucide-react";
+import { TrainFront, Star, Info, Navigation } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+export type Tab = "home" | "navigation" | "favorites" | "about";
+
 interface BottomNavProps {
-  activeTab: "home" | "favorites" | "about";
-  onTabChange: (tab: "home" | "favorites" | "about") => void;
+  activeTab: Tab;
+  onTabChange: (tab: Tab) => void;
 }
 
 export function BottomNav({ activeTab, onTabChange }: BottomNavProps) {
   const tabs = [
-    { id: "home" as const, label: "首页", icon: TrainFront },
+    { id: "home" as const, label: "站点", icon: TrainFront },
+    { id: "navigation" as const, label: "导航", icon: Navigation },
     { id: "favorites" as const, label: "收藏", icon: Star },
-    { id: "about" as const, label: "关于", icon: Info },
+    { id: "about" as const, label: "我的", icon: Info },
   ];
 
   return (
