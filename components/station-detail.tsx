@@ -1,19 +1,26 @@
 "use client";
 
 import { useState } from "react";
-import { DirectionSwitch } from "@/components/direction-switch";
 import { StationMapDrawer } from "@/components/station-map-drawer";
 import { StationList } from "@/components/station-list";
 import {
   Drawer, DrawerClose, DrawerContent, DrawerTitle, DrawerTrigger,
 } from "@/components/ui/drawer";
-import { ChevronDown, ChevronLeft, ChevronRight, Star, X } from "lucide-react";
+import {
+  ArrowLeft, ArrowLeftRight, ArrowRight, ChevronLeft, ChevronRight, Menu, Star, X,
+} from "lucide-react";
 import { metroLines, type MetroLine } from "@/lib/metro-data";
 import { getDirectionInfo, type DirectionInfo } from "@/lib/station-details";
 import { getLineColor } from "@/lib/colors";
 
+const stationNavBaseClass =
+  "flex h-full min-h-12 w-full min-w-0 items-center justify-center gap-1 px-2 py-2 text-center leading-tight";
+
 const adjacentStationClass =
-  "secondary-action bg-foreground/5 text-foreground hover:bg-foreground/10 active:bg-foreground/15";
+  `${stationNavBaseClass} text-sm font-normal text-muted-foreground hover:bg-foreground/5 hover:text-foreground active:bg-foreground/10`;
+
+const currentStationClass =
+  `${stationNavBaseClass} gap-1.5 border-x border-border bg-card text-base font-semibold text-foreground hover:bg-foreground/5 active:bg-foreground/10`;
 
 interface StationDetailProps {
   onBack: () => void;
@@ -40,6 +47,7 @@ export function StationDetail({
 }: StationDetailProps) {
   const station = line.stations[stationIndex];
   const direction = line.directions[reversed ? 1 : 0];
+  const targetDirection = line.directions[reversed ? 0 : 1];
   const info = getDirectionInfo(line, station.name, direction);
   const step = reversed ? -1 : 1;
   const prevStation = line.stations[stationIndex - step];
@@ -47,28 +55,55 @@ export function StationDetail({
 
   return (
     <div className="flex-1 flex flex-col overflow-hidden bg-background">
-      {/* 站点标题 */}
-      <div className="px-4 py-3 border-b border-border">
-        <div className="flex items-stretch gap-2">
+      {/* 顶部栏：线路方向与操作 */}
+      <div className="border-b border-border px-4 py-3">
+        <div className="flex items-center gap-1.5">
           <button
+            type="button"
             aria-label="返回上一页"
             onClick={onBack}
-            className="grid w-11 shrink-0 place-items-center rounded-xl border bg-card text-primary hover:bg-foreground/5 active:bg-foreground/10"
+            className="grid size-11 shrink-0 place-items-center rounded-xl border bg-card text-primary hover:bg-foreground/5 active:bg-foreground/10"
           >
             <ChevronLeft className="size-6" />
           </button>
-          <StationPicker
-            line={line}
-            reversed={reversed}
-            stationIndex={stationIndex}
-            onNavigate={onNavigate}
-          />
-          <StationMapDrawer stationName={station.name} />
+
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-0.5 px-1">
+            <span
+              className="shrink-0 rounded-md px-1.5 py-0.5 text-xs font-semibold"
+              style={{
+                backgroundColor: `color-mix(in srgb, ${line.color} 16%, var(--card))`,
+                color: `color-mix(in srgb, ${line.color} 48%, var(--foreground))`,
+              }}
+            >
+              {line.name}
+            </span>
+            <span
+              className="text-sm font-semibold leading-tight text-foreground"
+              aria-live="polite"
+            >
+              {direction.name}方向
+            </span>
+          </div>
+
           <button
+            type="button"
+            onClick={onToggleDirection}
+            aria-label={`当前${direction.name}方向，切换至${targetDirection.name}方向`}
+            title="换向"
+            className="grid size-11 shrink-0 place-items-center rounded-xl border bg-card text-primary hover:bg-foreground/5 active:bg-foreground/10"
+          >
+            <ArrowLeftRight className="size-5" />
+          </button>
+
+          <StationMapDrawer stationName={station.name} />
+
+          <button
+            type="button"
             onClick={onToggleFavorite}
             aria-label={`${isFavorite ? "取消收藏" : "收藏本站"} · ${direction.name}方向`}
             aria-pressed={isFavorite}
-            className="grid w-11 shrink-0 place-items-center rounded-xl border bg-card hover:bg-foreground/5 active:bg-foreground/10"
+            title={isFavorite ? "取消收藏" : "收藏"}
+            className="grid size-11 shrink-0 place-items-center rounded-xl border bg-card hover:bg-foreground/5 active:bg-foreground/10"
           >
             <Star
               className={`h-5 w-5 motion-safe:transition-transform ${
@@ -79,57 +114,87 @@ export function StationDetail({
             />
           </button>
         </div>
-
-        {/* 上下站导航 */}
-        <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
-          {prevStation ? (
-            <button
-              onClick={() => onNavigate(stationIndex - step)}
-              aria-label={`上一站 ${prevStation.name}`}
-              className={adjacentStationClass}
-            >
-              <ChevronLeft className="h-4 w-4" />
-              <span>{prevStation.name}</span>
-            </button>
-          ) : (
-            <div />
-          )}
-          {nextStation ? (
-            <button
-              onClick={() => onNavigate(stationIndex + step)}
-              aria-label={`下一站 ${nextStation.name}`}
-              className={adjacentStationClass}
-            >
-              <span>{nextStation.name}</span>
-              <ChevronRight className="h-4 w-4" />
-            </button>
-          ) : (
-            <div />
-          )}
-        </div>
       </div>
 
-      <DirectionSwitch
-        line={line}
-        reversed={reversed}
-        onToggle={onToggleDirection}
-        doorSide={info?.doorSide}
-      />
+      {/* 站点切换区域：上一站、当前站点、下一站 */}
+      <div className="grid shrink-0 grid-cols-3 items-stretch border-b border-border bg-foreground/[0.03]">
+        {prevStation ? (
+          <button
+            type="button"
+            onClick={() => onNavigate(stationIndex - step)}
+            aria-label={`上一站 ${prevStation.name}`}
+            className={adjacentStationClass}
+          >
+            <ChevronLeft className="size-4 shrink-0 opacity-70" />
+            <span className="min-w-0">{prevStation.name}</span>
+          </button>
+        ) : (
+          <div />
+        )}
+
+        <StationPicker
+          line={line}
+          reversed={reversed}
+          stationIndex={stationIndex}
+          onNavigate={onNavigate}
+        />
+
+        {nextStation ? (
+          <button
+            type="button"
+            onClick={() => onNavigate(stationIndex + step)}
+            aria-label={`下一站 ${nextStation.name}`}
+            className={adjacentStationClass}
+          >
+            <span className="min-w-0">{nextStation.name}</span>
+            <ChevronRight className="size-4 shrink-0 opacity-70" />
+          </button>
+        ) : (
+          <div />
+        )}
+      </div>
+
       <div
         key={`${line.id}-${stationIndex}-${direction.side}`}
         className="flex-1 overflow-y-auto motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150"
       >
-        {info?.carriages.length ? (
-          <DirectionFacilities
-            direction={info}
-            stationName={station.name}
-            onTransferLine={onTransferLine}
-          />
-        ) : (
-          <p className="p-6 text-center text-sm text-muted-foreground">
-            暂无本站该方向的设施信息
-          </p>
-        )}
+        <div className="space-y-6 p-4">
+          {info?.doorSide && (
+            <section>
+              <h3 className="mb-3 text-sm font-medium text-muted-foreground">
+                开门方向
+              </h3>
+              <span
+                className={`${facilityClass} gap-1.5 bg-foreground/5 font-semibold text-foreground`}
+              >
+                {info.doorSide.includes("左") && (
+                  <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
+                )}
+                <span>{info.doorSide}</span>
+                {info.doorSide.includes("右") && (
+                  <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+                )}
+              </span>
+            </section>
+          )}
+
+          <section>
+            <h3 className="mb-3 text-sm font-medium text-muted-foreground">
+              站台设施
+            </h3>
+            {info?.carriages.length ? (
+              <DirectionFacilities
+                direction={info}
+                stationName={station.name}
+                onTransferLine={onTransferLine}
+              />
+            ) : (
+              <p className="py-6 text-center text-sm text-muted-foreground">
+                暂无本站该方向的设施信息
+              </p>
+            )}
+          </section>
+        </div>
       </div>
     </div>
   );
@@ -158,21 +223,12 @@ function StationPicker({
       }}
       autoFocus={false}
     >
-      <h2 className="min-w-0 flex-1">
-        <DrawerTrigger className="group flex min-h-12 w-full items-center gap-1.5 rounded-xl border bg-card px-2 py-2 text-left hover:bg-foreground/5 active:bg-foreground/10">
-          <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
-            <span
-              className="shrink-0 rounded-md px-1.5 py-0.5 text-xs font-semibold"
-              style={{
-                backgroundColor: `color-mix(in srgb, ${line.color} 16%, var(--card))`,
-                color: `color-mix(in srgb, ${line.color} 48%, var(--foreground))`,
-              }}
-            >
-              {line.name}
-            </span>
-            <span className="text-base font-semibold leading-tight">{line.stations[stationIndex].name}</span>
+      <h2 className="flex min-w-0">
+        <DrawerTrigger className={currentStationClass}>
+          <span className="min-w-0">
+            {line.stations[stationIndex].name}
           </span>
-          <ChevronDown className="ml-auto size-4 shrink-0 text-muted-foreground motion-safe:transition-transform group-data-[state=open]:rotate-180" />
+          <Menu className="size-4 shrink-0 text-primary" aria-hidden="true" />
           <span className="sr-only">切换站点</span>
         </DrawerTrigger>
       </h2>
@@ -241,7 +297,7 @@ function DirectionFacilities({
   onTransferLine: (lineId: string, stationIndex: number) => void;
 }) {
   return (
-    <div className="p-4 space-y-4">
+    <div className="space-y-4">
       {direction.carriages.map((carriage, idx) => (
         <div key={idx} className="flex items-start gap-4">
           {/* 车门号 */}
