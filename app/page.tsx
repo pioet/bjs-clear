@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo } from "react";
 import { metroLines, type FavoriteStation, type StationRef } from "@/lib/metro-data";
+import { buildStationSharePath, parseStationShareParams } from "@/lib/station-share";
 import { LineSelector } from "@/components/line-selector";
 import { DirectionSwitch } from "@/components/direction-switch";
 import { StationList } from "@/components/station-list";
@@ -36,6 +37,7 @@ export default function MetroApp() {
     stationIndex: number;
   } | null>(null);
   const [detailHistory, setDetailHistory] = useState<DetailBackTarget[]>([]);
+  const [urlResolved, setUrlResolved] = useState(false);
 
   const activeLineId = selectedStation?.lineId ?? selectedLineId;
   const reversed = reversedLines[activeLineId] ?? false;
@@ -45,6 +47,24 @@ export default function MetroApp() {
       [activeLineId]: !previous[activeLineId],
     }));
   }
+
+  useEffect(() => {
+    const parsed = parseStationShareParams(window.location.search);
+    if (parsed) {
+      setSelectedLineId(parsed.lineId);
+      setReversedLines((previous) => ({
+        ...previous,
+        [parsed.lineId]: parsed.reversed,
+      }));
+      setSelectedStation({
+        lineId: parsed.lineId,
+        stationIndex: parsed.stationIndex,
+      });
+      setActiveTab("home");
+      setSearchActive(false);
+    }
+    setUrlResolved(true);
+  }, []);
 
   useEffect(() => {
     try {
@@ -117,6 +137,27 @@ export default function MetroApp() {
   );
   const currentStation = selectedStation && activeLine.stations[selectedStation.stationIndex];
   const currentFavorite = directionFavorites.find(item => item.stationName === currentStation?.name);
+
+  useEffect(() => {
+    if (!urlResolved) return;
+    const isStationPath =
+      window.location.pathname === "/station" ||
+      window.location.pathname === "/station/";
+    if (selectedStation && currentStation) {
+      if (isStationPath) {
+        const nextUrl = buildStationSharePath(activeLine, currentStation.name, side);
+        const currentUrl = `${window.location.pathname}${window.location.search}`;
+        if (currentUrl !== nextUrl) {
+          window.history.replaceState(null, "", nextUrl);
+        }
+      }
+      return;
+    }
+
+    if (isStationPath || new URLSearchParams(window.location.search).has("name")) {
+      window.history.replaceState(null, "", "/");
+    }
+  }, [urlResolved, selectedStation, currentStation, activeLine, side]);
 
   function removeFavorite(favorite: FavoriteStation) {
     setFavorites(previous => previous?.filter(item => item !== favorite) ?? []);
