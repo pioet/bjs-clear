@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { doorColumnClass, facilityClass, DoorSideIcon } from "./platform-ui";
+import { ShareToast } from "./share-toast";
+import { doorColumnClass, facilityClass, DoorSide } from "./platform-ui";
 import { StationMapDrawer } from "@/components/station-map-drawer";
 import { StationList } from "@/components/station-list";
 import {
@@ -223,18 +224,7 @@ export function StationDetail({
               <h3 className="mb-3 text-sm font-medium text-muted-foreground">
                 开门方向
               </h3>
-              <div className="flex items-center gap-4">
-                <div className={`${doorColumnClass} justify-center`}>
-                  <DoorSideIcon
-                    direction={info.doorSide.includes("左") ? "left" : "right"}
-                  />
-                </div>
-                <span
-                  className={`${facilityClass} bg-foreground/5 font-semibold text-foreground`}
-                >
-                  {info.doorSide}
-                </span>
-              </div>
+              <DoorSide side={info.doorSide} />
             </section>
           )}
 
@@ -256,17 +246,7 @@ export function StationDetail({
           </section>
         </div>
       </div>
-      {shareStatus !== "idle" && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="pointer-events-none absolute inset-x-4 bottom-4 z-20 flex justify-center"
-        >
-          <span className="rounded-full bg-foreground px-3.5 py-1.5 text-xs font-medium text-background shadow-md motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-150">
-            {shareStatus === "copied" ? "分享链接已复制到剪贴板" : "复制失败，请手动复制地址栏链接"}
-          </span>
-        </div>
-      )}
+      {shareStatus !== "idle" && <ShareToast copied={shareStatus === "copied"} />}
     </div>
   );
 }

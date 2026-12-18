@@ -382,7 +382,16 @@ export default function MetroApp() {
       </main>
 
       {/* 底部导航 */}
-      <BottomNav activeTab={activeTab} onTabChange={handleTabChange} />
+      <BottomNav
+        activeTab={activeTab}
+        onTabChange={(tab) => {
+          if (tab === "navigation" && activeTab === tab) {
+            openPlanner({ from: "", to: "" });
+          } else {
+            handleTabChange(tab);
+          }
+        }}
+      />
     </div>
   );
 }

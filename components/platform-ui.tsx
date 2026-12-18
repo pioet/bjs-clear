@@ -1,7 +1,16 @@
 export const doorColumnClass = "flex h-11 w-8 shrink-0 items-center";
 export const facilityClass = "inline-flex h-11 items-center justify-center rounded-lg px-3 text-sm leading-tight";
 
-export function DoorSideIcon({ direction }: { direction: "left" | "right" }) {
+export function DoorSide({ side }: { side: string }) {
+  return (
+    <div className="flex items-center gap-3 text-sm font-semibold">
+      <DoorSideIcon direction={side.includes("左") ? "left" : "right"} />
+      {side}
+    </div>
+  );
+}
+
+function DoorSideIcon({ direction }: { direction: "left" | "right" }) {
   const arrowPath =
     direction === "left"
       ? "M18 10.5h-6.5V7L6 12l5.5 5v-3.5H18v-3Z"
