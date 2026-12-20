@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { feedbackContext } from "@/lib/feedback";
+import { FeedbackTiles, useFeedback } from "./feedback-card";
 import { ShareToast } from "./share-toast";
 import { doorColumnClass, facilityClass, DoorSide } from "./platform-ui";
 import { StationMapDrawer } from "@/components/station-map-drawer";
@@ -9,7 +11,7 @@ import {
   Drawer, DrawerClose, DrawerContent, DrawerTitle, DrawerTrigger,
 } from "@/components/ui/drawer";
 import {
-  ArrowLeftRight, Check, ChevronLeft, ChevronRight, Menu, Navigation, Share2, Star, X,
+  ArrowLeftRight, Check, ChevronLeft, ChevronRight, Menu, Navigation, Plus, Share2, Star, X,
 } from "lucide-react";
 import { metroLines, type MetroLine } from "@/lib/metro-data";
 import { getDirectionInfo, type DirectionInfo } from "@/lib/station-details";
@@ -54,6 +56,8 @@ export function StationDetail({
   const direction = line.directions[reversed ? 1 : 0];
   const targetDirection = line.directions[reversed ? 0 : 1];
   const info = getDirectionInfo(line, station.name, direction);
+  const feedback = useFeedback();
+  const context = feedbackContext("station", line, station.name, direction);
   const step = reversed ? -1 : 1;
   const prevStation = line.stations[stationIndex - step];
   const nextStation = line.stations[stationIndex + step];
@@ -224,17 +228,27 @@ export function StationDetail({
               <h3 className="mb-3 text-sm font-medium text-muted-foreground">
                 开门方向
               </h3>
-              <DoorSide side={info.doorSide} />
+              <button className="-ml-2 min-h-11 px-2" {...feedback.trigger(context, { kind: "doorSide", doorSide: info.doorSide })}>
+                <DoorSide side={info.doorSide} />
+              </button>
+              <div className="mt-2 empty:hidden">{feedback.card(context, "doorSide")}</div>
             </section>
           )}
 
           <section>
-            <h3 className="mb-3 text-sm font-medium text-muted-foreground">
-              站台设施
-            </h3>
+            <div className="mb-2 -mt-2 flex items-center justify-between">
+              <h3 className="text-sm font-medium text-muted-foreground">站台设施</h3>
+              <button className="-mr-2 flex min-h-11 items-center gap-1 px-2 text-sm font-medium text-primary"
+                {...feedback.trigger(context, { kind: "add" })}>
+                <Plus className="size-4" />添加
+              </button>
+            </div>
+            <div className="mb-3 empty:hidden">{feedback.card(context, "add")}</div>
             {info?.carriages.length ? (
               <DirectionFacilities
                 direction={info}
+                feedback={feedback}
+                context={context}
                 stationName={station.name}
                 onTransferLine={onTransferLine}
               />
@@ -246,6 +260,7 @@ export function StationDetail({
           </section>
         </div>
       </div>
+      {feedback.toast}
       {shareStatus !== "idle" && <ShareToast copied={shareStatus === "copied"} />}
     </div>
   );
@@ -337,10 +352,14 @@ function resolveTransferTarget(
 }
 
 function DirectionFacilities({
+  feedback,
+  context,
   direction,
   stationName,
   onTransferLine,
 }: {
+  feedback: ReturnType<typeof useFeedback>;
+  context: ReturnType<typeof feedbackContext>;
   direction: DirectionInfo;
   stationName: string;
   onTransferLine: (lineId: string, stationIndex: number) => void;
@@ -357,7 +376,7 @@ function DirectionFacilities({
           </div>
 
           {/* 设施标签 */}
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <FeedbackTiles card={feedback.card(context, "facility", carriage.carNumber)}>
             {carriage.facilities.map((facility, fIdx) => {
               const isExit = facility.includes("出口");
               const lineColor = getLineColor(facility);
@@ -372,37 +391,37 @@ function DirectionFacilities({
                   : "bg-foreground/5 text-foreground"
               }`;
 
-              // 换乘线路标签：点击跳转到对应线路的该站点详情
+              const report = feedback.trigger(context, { kind: "facility", door: carriage.carNumber, facility });
               if (transferTarget) {
                 return (
-                  <button
-                    key={fIdx}
-                    onClick={() =>
-                      onTransferLine(
-                        transferTarget.lineId,
-                        transferTarget.stationIndex
-                      )
-                    }
-                    className={`secondary-action ${facilityClass} text-foreground`}
-                  >
-                    <span className="h-4 w-1 shrink-0 rounded-full" style={{ backgroundColor: lineColor }} />
-                    {facility}
-                    <ChevronRight className="size-4" />
-                  </button>
+                  <div key={fIdx} data-selected={report["aria-expanded"]} className="transfer-tag inline-flex max-w-full items-center rounded-lg bg-foreground/5">
+                    <button {...report} className={`${facilityClass} gap-2 font-medium`}>
+                      <span className="h-4 w-1 shrink-0 rounded-full" style={{ backgroundColor: lineColor }} />
+                      {facility}
+                    </button>
+                    <button
+                      aria-label={`查看${facility}${stationName}站`}
+                      onClick={() => onTransferLine(transferTarget.lineId, transferTarget.stationIndex)}
+                      className="relative grid size-11 shrink-0 place-items-center rounded-r-lg text-muted-foreground before:absolute before:left-0 before:h-4 before:w-px before:bg-foreground/15 hover:text-foreground active:bg-foreground/5"
+                    >
+                      <ChevronRight className="size-4" />
+                    </button>
+                  </div>
                 );
               }
 
               return (
-                <span
+                <button
                   key={fIdx}
+                  {...report}
                   className={tagClassName}
-                  style={isLine ? { backgroundColor: lineColor } : undefined}
+                  style={isLine && !report["aria-expanded"] ? { backgroundColor: lineColor } : undefined}
                 >
                   {facility}
-                </span>
+                </button>
               );
             })}
-          </div>
+          </FeedbackTiles>
         </div>
       ))}
     </div>

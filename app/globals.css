@@ -171,3 +171,16 @@
     }
   }
 }
+
+[data-feedback="trigger"][aria-expanded="true"]:not(.transfer-tag > *) {
+  background-color: #d9edff;
+  color: #004a85;
+  box-shadow: inset 0 0 0 2px #0067bb;
+  border-radius: 0.5rem;
+}
+
+.transfer-tag[data-selected="true"] {
+  background-color: #e5f2ff;
+  color: #004a85;
+  box-shadow: inset 0 0 0 1.5px #4386bc;
+}

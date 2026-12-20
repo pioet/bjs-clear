@@ -3,10 +3,10 @@ export const facilityClass = "inline-flex h-11 items-center justify-center round
 
 export function DoorSide({ side }: { side: string }) {
   return (
-    <div className="flex items-center gap-3 text-sm font-semibold">
+    <span className="flex items-center gap-3 text-sm font-semibold">
       <DoorSideIcon direction={side.includes("左") ? "left" : "right"} />
       {side}
-    </div>
+    </span>
   );
 }
 

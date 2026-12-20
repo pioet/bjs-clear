@@ -164,7 +164,7 @@ export function arrivalInfo(leg: Leg, next?: Leg) {
     })
     if (!labels.length) return []
     const features = next ? facilities.filter(f => f.includes("梯")) : labels
-    return [{ number: String(carNumber).padStart(2, "0"), features }]
+    return [{ number: String(carNumber).padStart(2, "0"), transfer: next ? labels[0] : undefined, features }]
   })
   return { station, side: info?.doorSide, doors }
 }

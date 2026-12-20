@@ -5,6 +5,8 @@ import { ArrowLeftRight, Check, ChevronLeft, ChevronRight, Share2, Star } from "
 import { arrivalInfo, routeLink, type Route, type SavedRoute } from "@/lib/routes"
 import { copyTextToClipboard } from "@/lib/station-share"
 import type { FavoriteStation, MetroLine } from "@/lib/metro-data"
+import { feedbackContext } from "@/lib/feedback"
+import { FeedbackTiles, useFeedback } from "./feedback-card"
 import { ShareToast } from "./share-toast"
 import { doorColumnClass, facilityClass, DoorSide } from "./platform-ui"
 
@@ -44,6 +46,7 @@ export function RouteDetail({ route, item, saved, toggle, open, back, reverse }:
   back: () => void
   reverse: () => void
 }) {
+  const feedback = useFeedback()
   const [shareResult, setShareResult] = useState<{ copied: boolean; fallbackUrl?: string } | null>(null)
   useEffect(() => {
     if (!shareResult?.copied) return
@@ -86,6 +89,9 @@ export function RouteDetail({ route, item, saved, toggle, open, back, reverse }:
       {route.legs.map((leg, i) => {
         const next = route.legs[i + 1]
         const { station, side, doors } = arrivalInfo(leg, next)
+        const context = feedbackContext("route", leg.line, station, leg.direction)
+        const report = (door: string, facility: string) =>
+          feedback.trigger(context, { kind: "facility", door: Number(door), facility })
         const intermediate = leg.stops.slice(1, -1)
         const via = intermediate.filter(s => item.via?.includes(s))
         return <section key={leg.line.id}>
@@ -119,16 +125,20 @@ export function RouteDetail({ route, item, saved, toggle, open, back, reverse }:
             <div className="relative space-y-2 rounded-xl bg-card p-3 before:absolute before:-top-1 before:left-4 before:size-2 before:rotate-45 before:bg-card">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h4 className="text-sm font-medium text-muted-foreground">{next ? "换乘站台门" : "终点出口"}</h4>
-                {side && <DoorSide side={side} />}
+                {side && <button className="min-h-11 px-2" {...feedback.trigger(context, { kind: "doorSide", doorSide: side })}>
+                  <DoorSide side={side} />
+                </button>}
               </div>
+              {feedback.card(context, "doorSide")}
               {doors.map(door => <div key={door.number} className="flex items-start gap-3">
                 <div className={doorColumnClass + " justify-end text-2xl font-bold tabular-nums"} aria-label={door.number + "号门"}>{door.number}</div>
-                <div className="flex min-w-0 flex-wrap items-center gap-2">
-                  {next && <span className={facilityClass + " gap-2 bg-primary/8 font-medium"}>
+                <FeedbackTiles card={feedback.card(context, "facility", Number(door.number))}>
+                  {next && <button {...report(door.number, door.transfer ?? next.line.name)} className={facilityClass + " gap-2 bg-primary/8 font-medium"}>
                     <span className="h-4 w-1 rounded-full" style={{ backgroundColor: next.line.color }} />{next.line.name}
-                  </span>}
-                  {door.features.map(f => <span key={f} className={facilityClass + " bg-foreground/5"}>{f}</span>)}
-                </div>
+                  </button>}
+                  {door.features.map(f => <button key={f} {...report(door.number, f)}
+                    className={facilityClass + " bg-foreground/5"}>{f}</button>)}
+                </FeedbackTiles>
               </div>)}
               {!doors.length && <p className="text-sm text-muted-foreground">{next ? "暂无换乘站台门信息" : "暂无出口信息"}</p>}
             </div>
@@ -136,6 +146,7 @@ export function RouteDetail({ route, item, saved, toggle, open, back, reverse }:
         </section>
       })}
     </div>
+    {feedback.toast}
     {shareResult && <ShareToast {...shareResult} />}
   </div>
 }
