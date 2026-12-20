@@ -153,6 +153,16 @@ export function planRoutes(trip: Trip, savedKey?: string): Route[] {
   return results
 }
 
+export function departureInfo(leg: Leg) {
+  const station = leg.stops[0]
+  const info = getDirectionInfo(leg.line, station, leg.direction)
+  const doors = (info?.carriages ?? []).flatMap(({ carNumber, facilities }) => {
+    const features = facilities.filter(f => f.includes("出口"))
+    return features.length ? [{ number: String(carNumber).padStart(2, "0"), features }] : []
+  })
+  return { station, side: info?.doorSide, doors }
+}
+
 export function arrivalInfo(leg: Leg, next?: Leg) {
   const station = leg.stops.at(-1)!
   const info = getDirectionInfo(leg.line, station, leg.direction)

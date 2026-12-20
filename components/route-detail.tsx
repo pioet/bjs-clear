@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { ArrowLeftRight, Check, ChevronLeft, ChevronRight, Share2, Star } from "lucide-react"
-import { arrivalInfo, routeLink, type Route, type SavedRoute } from "@/lib/routes"
+import { arrivalInfo, departureInfo, routeLink, type Route, type SavedRoute } from "@/lib/routes"
 import { copyTextToClipboard } from "@/lib/station-share"
 import type { FavoriteStation, MetroLine } from "@/lib/metro-data"
 import { ShareToast } from "./share-toast"
@@ -35,6 +35,34 @@ function StationMarker({ incoming, outgoing }: { incoming?: string; outgoing?: s
   </span>
 }
 
+function StationDoorCard({ title, emptyText, lineColor, side, doors, transferLine }: {
+  title: string
+  emptyText: string
+  lineColor?: string
+  side?: string
+  doors: { number: string; features: string[] }[]
+  transferLine?: MetroLine
+}) {
+  return <div className="ml-1 border-l-4 pl-4" style={{ borderColor: lineColor ?? "transparent" }}>
+    <div className="relative space-y-2 rounded-xl bg-card p-3 before:absolute before:-top-1 before:left-4 before:size-2 before:rotate-45 before:bg-card">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h4 className="text-sm font-medium text-muted-foreground">{title}</h4>
+        {side && <DoorSide side={side} />}
+      </div>
+      {doors.map(door => <div key={door.number} className="flex items-start gap-3">
+        <div className={doorColumnClass + " justify-end text-2xl font-bold tabular-nums"} aria-label={door.number + "号门"}>{door.number}</div>
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          {transferLine && <span className={facilityClass + " gap-2 bg-primary/8 font-medium"}>
+            <span className="h-4 w-1 rounded-full" style={{ backgroundColor: transferLine.color }} />{transferLine.name}
+          </span>}
+          {door.features.map(f => <span key={f} className={facilityClass + " bg-foreground/5"}>{f}</span>)}
+        </div>
+      </div>)}
+      {!doors.length && <p className="text-sm text-muted-foreground">{emptyText}</p>}
+    </div>
+  </div>
+}
+
 export function RouteDetail({ route, item, saved, toggle, open, back, reverse }: {
   route: Route
   item: SavedRoute
@@ -56,6 +84,9 @@ export function RouteDetail({ route, item, saved, toggle, open, back, reverse }:
     const copied = await copyTextToClipboard(url)
     setShareResult({ copied, fallbackUrl: copied ? undefined : url })
   }
+
+  const first = route.legs[0]
+  const departure = departureInfo(first)
 
   return <div className="relative flex h-full flex-col overflow-hidden">
     <header className="flex items-center gap-1.5 border-b px-4 py-3">
@@ -82,7 +113,20 @@ export function RouteDetail({ route, item, saved, toggle, open, back, reverse }:
     </div>
     <div className="flex-1 overflow-y-auto p-4 motion-safe:animate-in motion-safe:fade-in">
       {!!item.via?.length && <p className="mb-4 text-sm text-muted-foreground">途经 {item.via.join(" → ")}</p>}
-      <h3 className="flex items-center gap-3 font-semibold"><StationMarker outgoing={route.legs[0].line.color} />{item.from}</h3>
+      <button onClick={() => open(first.line.id, departure.station, first.direction.side)}
+        className="flex min-h-11 w-full items-center gap-3 text-left font-semibold">
+        <StationMarker outgoing={first.line.color} />
+        {departure.station}
+        <span className="text-sm font-medium text-muted-foreground">起点</span>
+        <ChevronRight className="ml-auto size-5 text-muted-foreground" />
+      </button>
+      <StationDoorCard
+        title="起点出口"
+        emptyText="暂无出口信息"
+        lineColor={first.line.color}
+        side={departure.side}
+        doors={departure.doors}
+      />
       {route.legs.map((leg, i) => {
         const next = route.legs[i + 1]
         const { station, side, doors } = arrivalInfo(leg, next)
@@ -115,24 +159,14 @@ export function RouteDetail({ route, item, saved, toggle, open, back, reverse }:
             <span className="text-sm font-medium text-muted-foreground">{next ? "换乘 " + next.line.name : "终点"}</span>
             <ChevronRight className="ml-auto size-5 text-muted-foreground" />
           </button>
-          <div className="ml-1 border-l-4 pl-4" style={{ borderColor: next?.line.color ?? "transparent" }}>
-            <div className="relative space-y-2 rounded-xl bg-card p-3 before:absolute before:-top-1 before:left-4 before:size-2 before:rotate-45 before:bg-card">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h4 className="text-sm font-medium text-muted-foreground">{next ? "换乘站台门" : "终点出口"}</h4>
-                {side && <DoorSide side={side} />}
-              </div>
-              {doors.map(door => <div key={door.number} className="flex items-start gap-3">
-                <div className={doorColumnClass + " justify-end text-2xl font-bold tabular-nums"} aria-label={door.number + "号门"}>{door.number}</div>
-                <div className="flex min-w-0 flex-wrap items-center gap-2">
-                  {next && <span className={facilityClass + " gap-2 bg-primary/8 font-medium"}>
-                    <span className="h-4 w-1 rounded-full" style={{ backgroundColor: next.line.color }} />{next.line.name}
-                  </span>}
-                  {door.features.map(f => <span key={f} className={facilityClass + " bg-foreground/5"}>{f}</span>)}
-                </div>
-              </div>)}
-              {!doors.length && <p className="text-sm text-muted-foreground">{next ? "暂无换乘站台门信息" : "暂无出口信息"}</p>}
-            </div>
-          </div>
+          <StationDoorCard
+            title={next ? "换乘站台门" : "终点出口"}
+            emptyText={next ? "暂无换乘站台门信息" : "暂无出口信息"}
+            lineColor={next?.line.color}
+            side={side}
+            doors={doors}
+            transferLine={next?.line}
+          />
         </section>
       })}
     </div>
