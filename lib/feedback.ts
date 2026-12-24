@@ -14,7 +14,12 @@ export type FeedbackTarget =
   | { kind: "doorSide"; doorSide: string }
 
 export type Feedback = FeedbackContext & (
-  | (FeedbackTarget & { action: "accurate" | "inaccurate" | "correct"; description?: string })
+  | (FeedbackTarget & { action: "accurate" | "inaccurate" })
+  | (FeedbackTarget & { action: "other"; description: string })
+  | (Extract<FeedbackTarget, { kind: "facility" }> & (
+      | { action: "correct"; correctedDoor: number }
+      | { action: "repair" }
+    ))
   | { action: "add"; door: number; facility: string }
 )
 

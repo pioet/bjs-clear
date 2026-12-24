@@ -1,17 +1,21 @@
 "use client"
 
 import { Children, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactElement, type ReactNode } from "react"
-import { ArrowUp, Heart, ThumbsDown, ThumbsUp } from "lucide-react"
+import { ArrowUp, ChevronLeft, ChevronRight, DoorOpen, Heart, MessageSquare, ThumbsDown, ThumbsUp, Wrench } from "lucide-react"
+import { lineDetailData } from "@/lib/json-loader"
 import { emitFeedback, type Feedback, type FeedbackContext, type FeedbackTarget } from "@/lib/feedback"
 
 type Request = { context: FeedbackContext; target: FeedbackTarget | { kind: "add" } }
 const field = "min-h-11 min-w-0 rounded-lg bg-foreground/5 px-3 text-base placeholder:text-sm focus-visible:outline-primary"
-const rating = "flex min-h-11 items-center justify-center gap-2 rounded-lg text-sm font-medium hover:bg-primary/5 active:bg-primary/10 active:text-primary"
+const rating = "secondary-action flex-1 gap-2 rounded-lg text-sm"
+const menuItem = "row-action w-full rounded-lg px-2 text-sm font-medium [&>svg]:size-[18px] [&>svg]:text-muted-foreground"
 
 const feedbackMessages: Record<Feedback["action"], string> = {
   accurate: "已标记为准确",
   inaccurate: "已标记为不准确",
-  correct: "纠错反馈已提交",
+  correct: "车门编号纠正已提交",
+  repair: "维修反馈已提交",
+  other: "其他反馈已提交",
   add: "设施补充建议已提交",
 }
 
@@ -146,6 +150,7 @@ export function FeedbackTiles({ children, card }: { children: ReactNode; card: R
 
 function FeedbackCard({ selection, submit }: { selection: Selection; submit: (data: Feedback) => void }) {
   const { context, target, anchor } = selection
+  const [view, setView] = useState<"menu" | "doors" | "other">("menu")
   const ref = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const card = ref.current!
@@ -158,17 +163,13 @@ function FeedbackCard({ selection, submit }: { selection: Selection; submit: (da
     const observer = new ResizeObserver(align)
     observer.observe(card)
     return () => observer.disconnect()
-  }, [anchor])
+  }, [anchor, view])
 
   const [description, setDescription] = useState("")
   const [door, setDoor] = useState("")
   const [facility, setFacility] = useState("")
   const note = description.trim()
   const canAdd = /^\d+$/.test(door) && Number.isSafeInteger(Number(door)) && Number(door) > 0 && !!facility.trim()
-
-  function rate(action: "accurate" | "inaccurate" | "correct") {
-    if (target.kind !== "add") submit({ ...context, ...target, action, description: note || undefined })
-  }
 
   return <div ref={ref} data-feedback="card" className="relative min-w-0 basis-full scroll-mb-3 rounded-xl border border-foreground/10 bg-card text-card-foreground shadow-sm motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150">
     <span aria-hidden className="pointer-events-none absolute -top-1.5 size-2.5 -translate-x-1/2 rotate-45 border-t border-l border-foreground/10 bg-card"
@@ -188,25 +189,82 @@ function FeedbackCard({ selection, submit }: { selection: Selection; submit: (da
         </label>
       </div>
       <button className="primary-action min-h-11 w-full rounded-lg text-sm disabled:bg-foreground/5 disabled:text-muted-foreground" disabled={!canAdd}>提交</button>
-    </form> : <form className="space-y-1 p-2 pt-1" onSubmit={e => {
-      e.preventDefault()
-      if (note) rate("correct")
-    }}>
-      <div className="relative grid grid-cols-2 gap-2 before:absolute before:top-1/2 before:left-1/2 before:h-4 before:w-px before:-translate-y-1/2 before:bg-border">
-        <button type="button" className={rating} onClick={() => rate("accurate")}>
-          <ThumbsUp className="size-4 text-primary" />准确
-        </button>
-        <button type="button" className={rating} onClick={() => rate("inaccurate")}>
-          <ThumbsDown className="size-4 text-primary" />不准确
+    </form> : view === "menu" ? (
+      <div className="p-2">
+        <div className="flex gap-2 p-1 pb-2">
+          <button type="button" className={rating} onClick={() => submit({ ...context, ...target, action: "accurate" })}>
+            <ThumbsUp className="size-4" />准确
+          </button>
+          <button type="button" className={rating} onClick={() => submit({ ...context, ...target, action: "inaccurate" })}>
+            <ThumbsDown className="size-4" />不准确
+          </button>
+        </div>
+        {target.kind === "facility" && <>
+          <button type="button" className={menuItem} onClick={() => setView("doors")}>
+            <DoorOpen />纠正车门编号
+            <ChevronRight className="ml-auto opacity-70" />
+          </button>
+          <button type="button" className={menuItem} onClick={() => submit({ ...context, ...target, action: "repair" })}>
+            <Wrench />维修
+          </button>
+        </>}
+        <button type="button" className={menuItem} onClick={() => setView("other")}>
+          <MessageSquare />其他
+          <ChevronRight className="ml-auto opacity-70" />
         </button>
       </div>
-      <div className="flex items-center rounded-lg bg-foreground/5 focus-within:ring-1 focus-within:ring-primary/50">
-        <input className="min-h-11 min-w-0 flex-1 bg-transparent pl-3 text-base outline-none placeholder:text-sm" placeholder="纠正描述（选填）"
-          aria-label="纠正描述（选填）" value={description} maxLength={500} onChange={e => setDescription(e.target.value)} />
-        <button aria-label="发送纠正描述" className="group grid size-11 shrink-0 place-items-center rounded-lg disabled:cursor-default" disabled={!note}>
-          <ArrowUp className="size-7 rounded-full bg-primary p-1.5 text-primary-foreground group-disabled:bg-foreground/10 group-disabled:text-muted-foreground" />
-        </button>
+    ) : (
+      <div className="px-3 pb-3">
+        <div className="flex min-h-12 items-center gap-1 text-sm">
+          <button type="button" aria-label="返回反馈选项" className="icon-action -ml-3" onClick={() => setView("menu")}>
+            <ChevronLeft className="size-5" />
+          </button>
+          <span className="font-semibold">{view === "doors" ? "选择车门编号" : "其他反馈"}</span>
+          {view === "doors" && target.kind === "facility" && (
+            <span className="ml-auto text-xs text-muted-foreground">原 {String(target.door).padStart(2, "0")} 号</span>
+          )}
+        </div>
+        {view === "doors" && target.kind === "facility" ? (
+          <DoorPicker lineName={context.lineName} current={target.door}
+            onSelect={correctedDoor => submit({ ...context, ...target, action: "correct", correctedDoor })} />
+        ) : (
+          <form className="flex flex-col rounded-xl bg-muted p-1 focus-within:ring-1 focus-within:ring-primary/50" onSubmit={e => {
+            e.preventDefault()
+            if (note) submit({ ...context, ...target, action: "other", description: note })
+          }}>
+            <textarea autoFocus rows={3} className="w-full resize-none bg-transparent p-2 text-base outline-none placeholder:text-sm"
+              placeholder="请描述你遇到的问题" aria-label="其他反馈" value={description} maxLength={500} onChange={e => setDescription(e.target.value)} />
+            <button aria-label="发送反馈" className="group grid size-11 place-items-center self-end rounded-full" disabled={!note}>
+              <ArrowUp className="size-8 rounded-full bg-primary p-1.5 text-primary-foreground group-disabled:bg-foreground/10 group-disabled:text-muted-foreground" />
+            </button>
+          </form>
+        )}
       </div>
-    </form>}
+    )}
+  </div>
+}
+
+function DoorPicker({ lineName, current, onSelect }: { lineName: string; current: number; onSelect: (door: number) => void }) {
+  const line = lineDetailData[lineName]
+  // Some lines have recorded door numbers above the configured count.
+  const count = Math.max(current, line.door_num, ...line.stations.flatMap(({ up, down }) =>
+    [...Object.keys(up?.doors ?? {}), ...Object.keys(down?.doors ?? {})].map(Number)
+  ))
+  const grid = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const list = grid.current!
+    const selected = list.children[current - 1] as HTMLElement
+    list.scrollTop = selected.offsetTop - (list.clientHeight - selected.offsetHeight) / 2
+  }, [current])
+
+  return <div ref={grid} className="relative grid max-h-55 grid-cols-[repeat(auto-fit,minmax(40px,1fr))] gap-2 overflow-y-auto overscroll-contain">
+    {Array.from({ length: count }, (_, index) => {
+      const number = index + 1
+      return <button key={number} type="button" disabled={number === current} aria-current={number === current}
+        className="min-h-11 rounded-lg bg-muted text-base font-medium tabular-nums enabled:hover:bg-primary/10 enabled:active:bg-primary/20 disabled:cursor-default disabled:bg-primary disabled:text-primary-foreground"
+        onClick={() => onSelect(number)}>
+        {String(number).padStart(2, "0")}
+      </button>
+    })}
   </div>
 }
